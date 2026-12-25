@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Dartort — Fadenkreuz</title>
+  <defs>
+    <radialGradient id="blue">
+      <stop stop-color="#123eaa"/>
+      <stop offset="1" stop-color="#061337"/>
+    </radialGradient>
+    <path id="sector" d="M-16.27-102.72a104 104 0 0 1 32.54 0L0 0Z"/>
+  </defs>
+  <rect width="512" height="512" fill="url(#blue)"/>
+  <g transform="translate(256 256)">
+    <circle r="174" fill="none" stroke="#2666ff" stroke-width="11"/>
+    <path fill="#dcf7ff" d="M-218 0Q-120-127 0-127T218 0Q120 127 0 127T-218 0Z"/>
+    <circle r="132" fill="#061337"/>
+    <circle r="104" fill="#2155eb"/>
+    <g fill="#60d7ff">
+      <use xlink:href="#sector"/>
+      <use xlink:href="#sector" transform="rotate(36)"/>
+      <use xlink:href="#sector" transform="rotate(72)"/>
+      <use xlink:href="#sector" transform="rotate(108)"/>
+      <use xlink:href="#sector" transform="rotate(144)"/>
+      <use xlink:href="#sector" transform="rotate(180)"/>
+      <use xlink:href="#sector" transform="rotate(216)"/>
+      <use xlink:href="#sector" transform="rotate(252)"/>
+      <use xlink:href="#sector" transform="rotate(288)"/>
+      <use xlink:href="#sector" transform="rotate(324)"/>
+    </g>
+    <circle r="67" fill="none" stroke="#061337" stroke-width="9"/>
+    <circle r="46" fill="#061337"/>
+    <path d="M-220 0H220M0-220V220" stroke="#061337" stroke-width="24"/>
+    <path d="M-218 0H-42M218 0H42M0-218V-42M0 218V42" stroke="#dcf7ff" stroke-width="10"/>
+    <circle r="25" fill="#ff423d"/>
+  </g>
+</svg>
