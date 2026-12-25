@@ -1,29 +1,31 @@
 // Turns games into the words shown on screen and in shared results.
 import { BULL, CRICKET_NUMBERS, HITS_TO_CLOSE, averageText, stateOf } from './rules.ts'
 import type { Dart, Game, GameState } from './rules.ts'
+import { TEXTS, languageOf } from './texts.ts'
+import type { Language, Texts } from './texts.ts'
 
 const MULTIPLIER_LETTERS = ['', '', 'D', 'T']
 
-export function dartLabel(t: Dart) {
+export function dartLabel(t: Dart, texts: Texts) {
   if (t.n === 0) {
-    return 'Miss'
+    return texts.miss
   }
   if (t.n === BULL) {
-    return t.m === 2 ? 'Bull 50' : '25'
+    return t.m === 2 ? `${texts.bull} 50` : '25'
   }
   return `${MULTIPLIER_LETTERS[t.m]}${t.n}`
 }
 
-export function resultText(g: Game, s: GameState) {
+export function resultText(g: Game, s: GameState, texts: Texts) {
   if (!s.winners) {
-    return 'In progress'
+    return texts.inProgress
   }
   return s.winners.length > 1
-    ? `Tie: ${s.winners.map((i) => g.names[i]).join(', ')}`
-    : `${g.names[s.winners[0]]} wins!`
+    ? texts.tie(s.winners.map((i) => g.names[i]).join(', '))
+    : texts.wins(g.names[s.winners[0]])
 }
 
-export function modeName(g: Game) {
+export function modeName(g: Game, texts: Texts) {
   if (g.mode === 'half') {
     return 'Half-it'
   }
@@ -32,19 +34,35 @@ export function modeName(g: Game) {
   }
   let parts = [g.mode === '501' ? '501' : '301']
   if (g.doubleIn === true) {
-    parts.push('double in')
+    parts.push(texts.doubleIn)
   }
   if (g.doubleOut === true) {
-    parts.push('double out')
+    parts.push(texts.doubleOut)
   }
   return parts.join(', ')
 }
 
+/** The browser's own variant of the language, such as British English, so dates look familiar. */
+function dateLocale(language: Language) {
+  return navigator.languages.find((tag) => languageOf(tag) === language) ?? language
+}
+
 /** When the game started; empty for old games that didn't record it. */
-export function dateText(g: Game) {
+export function dateText(g: Game, language: Language) {
   return g.started === undefined
     ? ''
-    : new Date(g.started).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    : new Date(g.started).toLocaleString(dateLocale(language), {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+}
+
+/** A player's average per three darts, with the language's decimal separator. */
+export function averageOf(s: GameState, i: number, texts: Texts) {
+  return localNumber(averageText(s, i), texts)
+}
+export function localNumber(value: string, texts: Texts) {
+  return value.replace('.', texts.decimal)
 }
 
 /** The parts that have any text, joined. */
@@ -78,21 +96,23 @@ export function ranking(g: Game, s: GameState): readonly Ranked[] {
   return order.map((i) => ({ i, rank: order.findIndex((other) => compare(other, i) === 0) + 1 }))
 }
 
-function scoreText(g: Game, s: GameState, i: number) {
+function scoreText(g: Game, s: GameState, i: number, texts: Texts) {
   if (s.marks) {
-    return `${s.scores[i]} points, ${closedCount(s, i)} of ${CRICKET_NUMBERS.length} closed`
+    return `${texts.sharePoints(s.scores[i])}, ${texts.shareClosed(closedCount(s, i), CRICKET_NUMBERS.length)}`
   }
-  return g.mode === 'half' ? `${s.scores[i]} points` : `${s.scores[i]} left`
+  return g.mode === 'half' ? texts.sharePoints(s.scores[i]) : texts.shareLeft(s.scores[i])
 }
 
-export function shareText(g: Game) {
+export function shareText(g: Game, language: Language) {
+  let texts = TEXTS[language]
   let s = stateOf(g)
   let lines = ranking(g, s).map(
-    ({ i, rank }) => `${rank}. ${g.names[i]}: ${scoreText(g, s, i)}, average ${averageText(s, i)}`,
+    ({ i, rank }) =>
+      `${rank}. ${g.names[i]}: ${scoreText(g, s, i, texts)}, ${texts.shareAverage(averageOf(s, i, texts))}`,
   )
   return [
-    joinText([`Darts ${modeName(g)}`, dateText(g)], ', '),
-    resultText(g, s),
+    joinText([`Darts ${modeName(g, texts)}`, dateText(g, language)], ', '),
+    resultText(g, s, texts),
     '',
     ...lines,
   ].join('\n')

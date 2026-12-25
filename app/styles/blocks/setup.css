@@ -11,6 +11,15 @@
   margin-inline: auto;
 }
 
+#language {
+  --cluster-horizontal-alignment: flex-end;
+}
+
+#language [aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
 #setup h1 {
   --cluster-horizontal-alignment: center;
 
