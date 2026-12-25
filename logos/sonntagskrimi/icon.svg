@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Dartort — Sonntagskrimi</title>
+  <defs>
+    <g id="aerial" fill="#202029">
+      <path d="M-8 0V-122H8V0Z"/>
+      <path d="M0-78L-28-110V-149L0-141L28-149V-110Z"/>
+      <path fill="#ff5033" d="M0-94L-4-146H4Z"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="#ff5033"/>
+  <use xlink:href="#aerial" transform="translate(256 177) rotate(-45)"/>
+  <use xlink:href="#aerial" transform="translate(256 177) rotate(45)"/>
+  <path fill="#202029" d="M103 408H170L146 450H103ZM409 408H342L366 450H409Z"/>
+  <rect x="54" y="156" width="404" height="270" rx="46" fill="#fff1cd"/>
+  <path fill="#202029" d="M218 181C269 181 326 183 341 198S358 250 358 291S356 369 341 384S269 401 218 401S110 399 95 384S78 332 78 291S80 213 95 198S167 181 218 181Z"/>
+  <g transform="translate(218 291)" fill="none" stroke="#fff1cd">
+    <circle r="75" stroke-width="15"/>
+    <circle r="43" stroke-width="10"/>
+    <path stroke-width="9" d="M-140 0H-32M140 0H32M0-110V-32M0 110V32"/>
+    <circle r="22" fill="#ff5033" stroke="none"/>
+  </g>
+  <g fill="#202029">
+    <circle cx="406" cy="218" r="26"/>
+    <circle cx="406" cy="286" r="26"/>
+    <path stroke="#fff1cd" stroke-width="7" d="M394 230L418 206M394 274L418 298"/>
+    <path stroke="#202029" stroke-width="10" stroke-linecap="round" d="M387 342H425M387 363H425M387 384H425"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 517 112" width="1551" height="336" role="img" aria-labelledby="title">
+  <title id="title">Dartort</title>
+  <defs>
+    <path id="r" d="M0 45C0 37 17 31 25 31C29 31 31 34 31 39V46C35 36 41 30 50 30C60 30 65 37 65 46C65 56 60 62 52 62C42 62 44 53 39 53C36 53 34 57 34 65V82C34 90 44 89 44 97C44 103 36 105 21 105C6 105 0 103 0 97C0 91 6 91 6 83V58C6 51 0 51 0 45Z"/>
+    <path id="t" d="M9 50H6Q0 50 0 43V40C0 35 2 33 7 31C16 28 21 23 25 15C27 11 30 10 34 10C39 10 41 13 41 18V32H53Q59 32 59 40Q59 50 53 50H41V78C41 88 48 87 54 83C57 81 61 83 61 88C61 97 50 107 34 107C17 107 9 99 9 82Z"/>
+  </defs>
+  <g fill="#fff1cd">
+    <path fill-rule="evenodd" d="M52 36V27C52 21 44 21 44 15C44 8 63 3 73 3C78 3 80 6 80 12V81C80 88 87 88 87 94C87 101 70 106 60 106C55 106 53 103 53 97C48 104 41 107 32 107C14 107 2 92 2 70C2 46 16 30 35 30C42 30 48 32 52 36ZM42 47C35 47 32 54 32 66C32 81 36 90 43 90C50 90 52 83 52 70C52 56 49 47 42 47Z"/>
+    <path transform="translate(5)" fill-rule="evenodd" d="M90 50C90 39 106 30 126 30C147 30 158 38 158 58V81C158 89 165 87 165 93C165 100 154 106 145 106C137 106 132 103 130 97C125 104 117 107 107 107C93 107 85 99 85 86C85 69 101 61 129 60V55C129 47 126 44 122 44C113 44 116 60 101 60C94 60 90 56 90 50ZM129 72C119 72 114 76 114 84C114 89 116 92 120 92C126 92 129 87 129 81Z"/>
+    <use xlink:href="#r" x="173"/>
+    <use xlink:href="#t" x="242"/>
+    <use xlink:href="#r" x="385"/>
+    <use xlink:href="#t" x="454"/>
+  </g>
+  <g transform="translate(18)" fill="none" stroke="#ff5033">
+    <path stroke-width="9" stroke-linecap="round" d="M304 11L326 33L348 11"/>
+    <rect x="299" y="42" width="54" height="53" rx="18" stroke-width="22"/>
+    <circle cx="326" cy="68.5" r="8" stroke="none" fill="#ff5033"/>
+  </g>
+</svg>
