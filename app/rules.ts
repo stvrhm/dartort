@@ -210,22 +210,23 @@ export function finishes(
 }
 
 interface HalfTarget {
-  readonly name: string
+  /** The number to hit, or the ring when any number will do. */
+  readonly aim: number | 'double' | 'treble'
   readonly hit: (t: Dart) => boolean
 }
-function numberTarget(n: number, name = String(n)): HalfTarget {
-  return { hit: (t) => t.n === n, name }
+function numberTarget(n: number): HalfTarget {
+  return { aim: n, hit: (t) => t.n === n }
 }
 export const HALF_TARGETS: readonly HalfTarget[] = [
   numberTarget(15),
   numberTarget(16),
-  { hit: (t) => t.m === 2, name: 'Any double' },
+  { aim: 'double', hit: (t) => t.m === 2 },
   numberTarget(17),
   numberTarget(18),
-  { hit: (t) => t.m === TREBLE, name: 'Any treble' },
+  { aim: 'treble', hit: (t) => t.m === TREBLE },
   numberTarget(19),
   numberTarget(20),
-  numberTarget(BULL, 'Bull'),
+  numberTarget(BULL),
 ]
 export function replayHalf(playerCount: number, throws: readonly Dart[]) {
   let s: Draft<GameState & { readonly round: number }> = {
