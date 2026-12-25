@@ -32,8 +32,8 @@ describe('Static build', () => {
         }
       }
       // The icons in the page, and the images in the components.
-      let app = await readFile(join(dir, 'assets/app/ui/app.js'), 'utf8')
-      let images = [...(page + app).matchAll(/["'`](?<url>\/(?:logos\/|favicon)[^"'`]+)/gu)]
+      let header = await readFile(join(dir, 'assets/app/ui/header.js'), 'utf8')
+      let images = [...(page + header).matchAll(/["'`](?<url>\/(?:logos\/|favicon)[^"'`]+)/gu)]
       assert.equal(images.length, 5)
       for (let image of images) {
         await access(join(dir, image.groups!.url))

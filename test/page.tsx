@@ -15,6 +15,8 @@ export interface Env {
     clipboard?: { writeText: (text: string) => Promise<void> }
   }
   AudioContext?: unknown
+  /** The page to open, such as `#leaderboard`; the new game page if missing. */
+  hash?: string
 }
 export type Page = ReturnType<typeof openPage>
 
@@ -22,6 +24,7 @@ let closeLast: (() => void) | undefined
 
 export function openPage(options: Partial<Env> = {}) {
   closeLast?.()
+  history.replaceState(null, '', options.hash ?? '#')
   let env: Env = Object.assign(options, {
     confirm: options.confirm ?? (() => true),
     navigator: options.navigator ?? {},
@@ -91,6 +94,15 @@ export function openPage(options: Partial<Env> = {}) {
     disabled: (id: string) => get<HTMLButtonElement>(id).disabled,
     env,
     get,
+    /** Follows a link in the header. */
+    async goTo(link: 'linkNew' | 'linkLeaderboard') {
+      let changed = new Promise((resolve) => {
+        addEventListener('hashchange', resolve, { once: true })
+      })
+      await press(get(link))
+      await changed
+      await act(() => undefined) // Lets the new page render
+    },
     async hit(...labels: string[]) {
       for (let label of labels) {
         await press(container.querySelector(`.seg[aria-label="${label}"]`)!)
@@ -115,7 +127,8 @@ export function openPage(options: Partial<Env> = {}) {
         input: row.querySelector('input')!,
       })),
     press,
-    reload: () => openPage(env),
+    reload: () =>
+      openPage(Object.assign(env, { hash: location.hash === '' ? '#' : location.hash })),
     rename: (i: number, name: string) =>
       act(() => {
         let { input } = page.players()[i]

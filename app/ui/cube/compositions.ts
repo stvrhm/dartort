@@ -29,12 +29,15 @@ export function grid({ gutter, minItemSize }: GridOptions): CubeMix {
   ]
 }
 
-/** Pushes two children to the ends of one row. */
-export function repel(gutter: string): CubeMix {
+interface RepelOptions {
+  readonly wrap?: boolean
+}
+/** Pushes two children to the ends of one row; with `wrap`, stacks them when they don't fit. */
+export function repel(gutter: string, { wrap = false }: RepelOptions = {}): CubeMix {
   return [
     compositionClass('repel'),
     cubeVars({ '--gutter': gutter }),
-    dataAttrs({ 'data-nowrap': 'true' }),
+    dataAttrs({ 'data-nowrap': !wrap && 'true' }),
   ]
 }
 

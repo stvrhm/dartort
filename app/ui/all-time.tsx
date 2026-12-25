@@ -33,9 +33,6 @@ export function AllTime(
 
   return () => {
     let { games, language, texts } = handle.props
-    if (allTimeStats(games, 'all').length === 0) {
-      return null
-    }
     let options = filters(texts)
     let rows = allTimeStats(games, filter)
     // Points and marks can't be averaged together, so "All games" has no average.
@@ -93,9 +90,9 @@ export function AllTime(
           </table>
         )}
         <p id="allTimeNote" class="hint">
-          {rows.length === 0
-            ? texts.noFinishedGames
-            : `${texts.allTimeNote}${withAverage ? ` ${texts.averageColumn} = ${unit}.` : ''}`}
+          {rows.length === 0 && (withAverage ? texts.noFinishedGames : texts.noGamesYet)}
+          {rows.length > 0 &&
+            `${texts.allTimeNote}${withAverage ? ` ${texts.averageColumn} = ${unit}.` : ''}`}
         </p>
       </section>
     )

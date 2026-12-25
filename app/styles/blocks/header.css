@@ -1,0 +1,22 @@
+/* The logo, and the links to the pages beside the language switch. */
+.logo {
+  border-radius: 23%;
+}
+
+#header nav a {
+  padding-inline: var(--spacing-xs);
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--control-size);
+  text-decoration: none;
+}
+
+#header nav a:hover {
+  background-color: var(--color-raised-hover);
+  color: var(--color-text);
+}
+
+#header nav [aria-current='page'] {
+  color: var(--color-accent);
+}
