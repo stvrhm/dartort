@@ -1,12 +1,13 @@
 /*
-  Bespoke: the board stands left of the score and the player list, but between them on a phone, which
-  no composition can do. The last row takes the spare height, so the list stays close to the score.
+  Bespoke: the board stands left of the score and the player list, but between them on an upright
+  screen, which no composition can do. The board gets the height of the screen and the score column
+  the rest of the width. The last row takes the spare height, so the list stays close to the score.
 */
 #game {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--measure-score);
+  grid-template-columns: minmax(0, var(--board-size)) minmax(var(--measure-score), 1fr);
   grid-template-rows: auto auto 1fr;
-  gap: var(--spacing-m) var(--spacing-l);
+  gap: var(--spacing-s) var(--spacing-m-2xl);
   align-items: start;
 }
 
@@ -14,18 +15,27 @@
   grid-column: 2;
 }
 
+/* The text in them is sized by their column's width (cqi). */
+:is(#now, #side) {
+  container-type: inline-size;
+}
+
+/* Stays in view while a long player list scrolls. */
 #boardArea {
+  position: sticky;
+  inset-block-start: var(--global-gutter);
   grid-column: 1;
   grid-row: 1 / span 3;
 }
 
 /* The page, not a container, decides here: this is the page's own layout. */
-@media (width < 50rem) {
+@media (orientation: portrait) {
   #game {
     grid-template: none / minmax(0, 1fr);
   }
 
   :is(#now, #boardArea, #side) {
+    position: static;
     grid-column: 1;
     grid-row: auto;
   }
@@ -38,21 +48,22 @@
 
 #nowName {
   min-inline-size: 0;
-  font-size: var(--text-step-2);
+  font-size: min(9cqi, var(--text-step-4));
   font-weight: var(--font-weight-bold);
+  line-height: var(--leading-fine);
   overflow-wrap: anywhere;
 }
 
 #nowScore {
   color: var(--color-accent);
-  font-size: var(--text-step-4);
-  font-weight: var(--font-weight-black);
+  font-size: var(--score-size);
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-flat);
 }
 
 #target {
-  font-size: var(--text-step-1);
+  font-size: var(--text-step-2);
   font-weight: var(--font-weight-bold);
 }
 
@@ -64,19 +75,25 @@
 }
 
 #darts span {
-  padding: var(--spacing-2xs);
+  padding: var(--spacing-3xs-2xs);
   border: var(--line);
   border-radius: var(--radius);
   background: var(--color-panel);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--text-step-3);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-fine);
   text-align: center;
 }
 
-/* Always two lines tall, so the board doesn't move when suggestions appear. */
+/*
+  Always two lines tall, and small enough for two suggestions a line, so the board doesn't move when
+  suggestions appear.
+*/
 #finish {
   align-content: flex-start;
   min-block-size: var(--finish-size);
-  font-size: var(--text-step--1);
+  font-size: clamp(var(--text-step-0), 4.5cqi, var(--text-step-2));
+  line-height: var(--leading-fine);
 }
 
 #finish .route {
@@ -94,7 +111,7 @@
 }
 
 #controls {
-  max-inline-size: var(--measure-column);
+  max-inline-size: var(--board-size);
   margin-inline: auto;
 }
 
@@ -106,11 +123,13 @@
 /* Bespoke: the scores and averages line up in columns. */
 #scores li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 5rem;
+  grid-template-columns: minmax(0, 1fr) auto 4em;
   align-items: baseline;
   gap: var(--spacing-s);
-  padding: var(--spacing-xs) var(--spacing-s);
+  padding: var(--spacing-3xs-2xs) var(--spacing-s);
   border-block-end: var(--line);
+  font-size: clamp(var(--text-step-1), 5.6cqi, var(--text-step-2));
+  line-height: var(--leading-fine);
 }
 
 #scores li.active {
@@ -128,5 +147,6 @@
 }
 
 #scores .avg {
+  font-size: 0.85em;
   text-align: end;
 }

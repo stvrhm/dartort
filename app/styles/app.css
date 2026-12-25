@@ -5,6 +5,7 @@
 */
 @layer reset, theme, base, blocks, rmx, components, utilities;
 
+@import './fonts.css';
 @import './theme.css' layer(theme);
 @import './variables.css' layer(theme);
 @import './reset.css' layer(reset);
@@ -21,4 +22,3 @@
 @import './compositions/grid.css' layer(components);
 @import './compositions/repel.css' layer(components);
 @import './compositions/switcher.css' layer(components);
-@import './compositions/wrapper.css' layer(components);

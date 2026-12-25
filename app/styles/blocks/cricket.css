@@ -17,13 +17,13 @@
 
 #tally .mark {
   min-block-size: 1lh;
-  font-size: 1.5rem;
+  font-size: var(--text-step-3);
   font-weight: var(--font-weight-bold);
 }
 
 #tally .state {
   color: var(--color-muted);
-  font-size: var(--text-step--3);
+  font-size: clamp(0.75rem, 3.8cqi, var(--text-step-0));
   white-space: nowrap;
 }
 
@@ -46,11 +46,16 @@
 
 #marks {
   table-layout: fixed;
+  line-height: var(--leading-fine);
 }
 
 #marks :is(th, td) {
   padding-block: var(--spacing-xs);
   text-align: center;
+}
+
+#marks thead th {
+  font-size: var(--text-step--1);
 }
 
 #marks th:first-child {
