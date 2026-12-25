@@ -85,6 +85,40 @@ describe('Setup', () => {
   })
 })
 
+describe('Pages', () => {
+  function current(page: Page) {
+    return page.get('header').querySelector('[aria-current="page"]')!.textContent
+  }
+  test('the header leads from the new game page to the leaderboard and back', async () => {
+    let page = openPage()
+    assert.equal(current(page), 'New game')
+    assert.ok(page.shows('setup'))
+    assert.ok(!page.shows('allTime'))
+    await page.rename(0, 'Ann')
+
+    await page.goTo('linkLeaderboard')
+    assert.equal(current(page), 'Leaderboard')
+    assert.equal(document.title, 'Leaderboard – Dartort')
+    assert.ok(!page.shows('setup'))
+    assert.equal(page.text('allTimeNote'), 'No finished games with two or more players yet.')
+
+    await page.goTo('linkNew')
+    assert.equal(current(page), 'New game')
+    assert.ok(document.title.startsWith('Dartort – '))
+    assert.equal(page.players()[0].input.value, 'Ann')
+  })
+  test('reloading stays on the leaderboard, and a game hides the header', async () => {
+    let page = openPage()
+    await page.goTo('linkLeaderboard')
+    page = page.reload()
+    assert.ok(page.shows('allTime'))
+    await page.goTo('linkNew')
+    await page.start()
+    assert.ok(!page.shows('header'))
+    assert.ok(!page.shows('allTime'))
+  })
+})
+
 describe('Language', () => {
   test('follows the browser, and is English when the app lacks its languages', () => {
     for (let [languages, expected] of [
@@ -446,23 +480,27 @@ describe('Leaderboards', () => {
     function filter(mode: string) {
       return page.select('allTimeMode', mode)
     }
+    assert.ok(!page.shows('allTime'))
+    await page.goTo('linkLeaderboard')
     assert.ok(page.shows('allTime'))
     assert.deepEqual(rows(), ['1. Anna|2|2|100%', '2. Cy|1|1|100%', '3. Bo|0|3|0%'])
     await filter('cricket')
     assert.deepEqual(rows(), ['1. Anna|1|1|100%|7.9', '2. Bo|0|1|0%|0.0'])
+    await page.goTo('linkNew')
     await page.press(page.savedButton(0, 'Delete'))
+    await page.goTo('linkLeaderboard')
     assert.ok(!page.shows('allTimeTable'))
     assert.equal(page.text('allTimeNote'), 'No finished games of this type yet.')
     await filter('all')
     assert.equal(rows().length, 3)
     await filter('x01')
+    await page.goTo('linkNew')
     await page.press(page.savedButton(0, 'Open'))
     assert.ok(!page.shows('allTime'))
     await page.click('newGame')
-    assert.ok(page.shows('allTime'))
+    await page.goTo('linkLeaderboard')
     assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, 'x01') // Kept during the game
     assert.equal(rows()[0], '1. Anna|1|1|100%|150.5')
-    assert.ok(!openPage().shows('allTime'))
   })
 })
 

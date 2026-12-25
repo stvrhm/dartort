@@ -1,0 +1,26 @@
+/* The logo, and the links to the pages beside the language switch. */
+.logo {
+  border-radius: 23%;
+}
+
+/* The links and the language buttons look alike. */
+#header .links :is(a, button) {
+  padding-inline: var(--spacing-xs);
+}
+
+#header nav a {
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--control-size);
+  text-decoration: none;
+}
+
+#header nav a:hover {
+  background-color: var(--color-raised-hover);
+  color: var(--color-text);
+}
+
+#header :is([aria-current='page'], [aria-pressed='true']) {
+  color: var(--color-accent);
+}

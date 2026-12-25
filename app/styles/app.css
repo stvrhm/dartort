@@ -10,6 +10,7 @@
 @import './variables.css' layer(theme);
 @import './reset.css' layer(reset);
 @import './global-styles.css' layer(base);
+@import './blocks/header.css' layer(blocks);
 @import './blocks/setup.css' layer(blocks);
 @import './blocks/history.css' layer(blocks);
 @import './blocks/share-box.css' layer(blocks);
