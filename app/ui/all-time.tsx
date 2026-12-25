@@ -3,7 +3,7 @@ import { allTimeStats } from '../rules.ts'
 import type { Game, StatsFilter } from '../rules.ts'
 import { localNumber } from '../format.ts'
 import type { Language, Texts } from '../texts.ts'
-import { flow } from './cube/compositions.ts'
+import { flow, repel } from './cube/compositions.ts'
 
 interface Filter {
   readonly value: StatsFilter
@@ -46,12 +46,12 @@ export function AllTime(
       columns.push(texts.averageColumn)
     }
     return (
-      <section id="allTime" mix={flow('var(--spacing-xs)')}>
-        <h2>{texts.allTime}</h2>
-        <label class="field">
-          {texts.show}
+      <section id="allTime" class="card" mix={flow('var(--spacing-xs)')}>
+        <div mix={repel('var(--spacing-s)')}>
+          <h2>{texts.allTime}</h2>
           <select
             id="allTimeMode"
+            aria-label={texts.allTimeFilter}
             value={filter}
             mix={on('change', (event) => {
               let { value } = event.currentTarget
@@ -65,7 +65,7 @@ export function AllTime(
               </option>
             ))}
           </select>
-        </label>
+        </div>
         {rows.length > 0 && (
           <table id="allTimeTable">
             <thead>
@@ -80,7 +80,9 @@ export function AllTime(
             <tbody>
               {rows.map((p) => (
                 <tr key={p.name.trim().toLowerCase()}>
-                  <th scope="row">{`${p.rank}. ${p.name}`}</th>
+                  <th scope="row">
+                    <span class="rank">{p.rank}.</span> {p.name}
+                  </th>
                   <td>{p.wins}</td>
                   <td>{p.played}</td>
                   <td>{percent(p.wins, p.played, language)}</td>

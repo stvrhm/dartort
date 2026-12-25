@@ -3,8 +3,9 @@ import { shareText } from '../format.ts'
 import type { Game } from '../rules.ts'
 import { Store } from '../store.ts'
 import { AllTime } from './all-time.tsx'
-import { grid, switcher } from './cube/compositions.ts'
+import { cluster, grid, switcher } from './cube/compositions.ts'
 import { GameScreen } from './game-screen.tsx'
+import { LanguageSwitch } from './language-switch.tsx'
 import { SavedGames } from './saved-games.tsx'
 import { Setup } from './setup.tsx'
 import { ShareBox } from './share-box.tsx'
@@ -66,17 +67,24 @@ export function App(
 
   return () => (
     <div mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
+      {!store.game && <LanguageSwitch store={store} />}
+      {!store.game && (
+        <h1 id="brand" mix={cluster('var(--spacing-xs)')}>
+          <img class="logo" src="/logos/fadenkreuz/icon.svg" width="44" height="44" alt="" />
+          <img src="/logos/fadenkreuz/wordmark.svg" width="137" height="35" alt="Dartort" />
+        </h1>
+      )}
       {/* Only hidden during a game, so the leaderboard keeps its chosen filter; without games it has nothing to work out. */}
       <div
         id="home"
         hidden={store.game !== null}
-        mix={switcher({ gutter: 'var(--spacing-xl)', targetContainerWidth: '48rem' })}
+        mix={switcher({ gutter: 'var(--spacing-l)', targetContainerWidth: '48rem' })}
       >
         {!store.game && <Setup store={store} />}
         <div
           id="history"
           hidden={store.games.length === 0}
-          mix={grid({ gutter: 'var(--spacing-xl)', minItemSize: '100%' })}
+          mix={grid({ gutter: 'var(--spacing-m)', minItemSize: '100%' })}
         >
           <AllTime
             games={store.game ? [] : store.games}

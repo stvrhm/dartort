@@ -3,8 +3,8 @@ import type { Handle } from 'remix/component'
 import type { Mode } from '../rules.ts'
 import { MAX_PLAYERS } from '../store.ts'
 import type { Settings, Store } from '../store.ts'
-import type { Language } from '../texts.ts'
-import { cluster, flow } from './cube/compositions.ts'
+import { flow, repel } from './cube/compositions.ts'
+import { Icon } from './icon.tsx'
 
 const MODES: readonly { readonly value: Mode; readonly label: string }[] = [
   { label: '301', value: '301' },
@@ -22,50 +22,41 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
       <form
         id="setup"
         mix={[
-          flow('var(--spacing-l)'),
+          flow('var(--spacing-m)'),
           on('submit', (e) => {
             e.preventDefault()
             store.start()
           }),
         ]}
       >
-        <LanguageSwitch store={store} />
-        <h1 mix={cluster('var(--spacing-s)')}>
-          <img class="logo" src="/logos/fadenkreuz/icon.svg" width="56" height="56" alt="" />
-          <img
-            class="wordmark"
-            src="/logos/fadenkreuz/wordmark.svg"
-            width="176"
-            height="45"
-            alt="Dartort"
-          />
-        </h1>
-        <label class="field">
-          {texts.game}
-          <select
-            id="mode"
-            value={mode}
-            mix={on('change', (event) => {
-              let { value } = event.currentTarget
-              store.set({ mode: MODES.find((option) => option.value === value)?.value ?? '301' })
-            })}
-          >
+        <fieldset class="card" aria-label={texts.game} mix={flow('var(--spacing-s)')}>
+          <div id="mode">
             {MODES.map(({ value, label }) => (
-              <option key={value} value={value}>
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={value}
+                  checked={mode === value}
+                  mix={on('change', () => store.set({ mode: value }))}
+                />
                 {label}
-              </option>
+              </label>
             ))}
-          </select>
-        </label>
-        <div id="options" mix={flow('var(--spacing-xs)')}>
+          </div>
           {(mode === '301' || mode === '501') && (
             <>
-              <Option store={store} name="doubleIn" label={texts.doubleInOption} />
-              <Option store={store} name="doubleOut" label={texts.doubleOutOption} />
+              <Option store={store} name="doubleIn" label="Double in" hint={texts.doubleInHint} />
+              <Option
+                store={store}
+                name="doubleOut"
+                label="Double out"
+                hint={texts.doubleOutHint}
+              />
             </>
           )}
           {mode === 'cricket' && (
-            <Option store={store} name="cutThroat" label={texts.cutThroatOption} />
+            <Option store={store} name="cutThroat" label="Cut-throat" hint={texts.cutThroatHint} />
           )}
           {mode === 'half' && (
             <p id="rules" class="hint">
@@ -77,45 +68,17 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
               {cutThroat ? texts.rulesCutThroat : texts.rulesCricket}
             </p>
           )}
-        </div>
+        </fieldset>
         {/* The form's space goes above this wrapper; inside, the list has its own. */}
         <div>
           <Players store={store} />
         </div>
-        <button class="primary">{texts.start}</button>
+        <div class="start">
+          <button class="primary">{texts.start}</button>
+        </div>
       </form>
     )
   }
-}
-
-/** Each language is named in itself, so it can be found from the wrong one. */
-const LANGUAGES: readonly { readonly value: Language; readonly label: string }[] = [
-  { label: 'Deutsch', value: 'de' },
-  { label: 'English', value: 'en' },
-]
-
-function LanguageSwitch(handle: Handle<{ readonly store: Store }>) {
-  let { store } = handle.props
-  return () => (
-    <div
-      id="language"
-      role="group"
-      aria-label={store.texts.language}
-      mix={cluster('var(--spacing-xs)')}
-    >
-      {LANGUAGES.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          lang={value}
-          aria-pressed={store.language === value ? 'true' : 'false'}
-          mix={on('click', () => store.setLanguage(value))}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 function Option(
@@ -123,10 +86,11 @@ function Option(
     readonly store: Store
     readonly name: Exclude<keyof Settings, 'mode'>
     readonly label: string
+    readonly hint: string
   }>,
 ) {
   return () => {
-    let { store, name, label } = handle.props
+    let { store, name, label, hint } = handle.props
     return (
       <label class="check">
         <input
@@ -134,8 +98,10 @@ function Option(
           id={name}
           checked={store.settings[name]}
           mix={on('change', (e) => store.set({ [name]: e.currentTarget.checked }))}
-        />{' '}
-        {label}
+        />
+        <span>
+          {label} <span class="hint">{hint}</span>
+        </span>
       </label>
     )
   }
@@ -163,23 +129,36 @@ function Players(handle: Handle<{ readonly store: Store }>) {
     let { players, texts } = store
     let full = players.length >= MAX_PLAYERS
     return (
-      <section mix={flow('var(--spacing-xs)')}>
-        <h2>{texts.players}</h2>
-        <p class="hint">{texts.playersHint}</p>
+      <section class="card" mix={flow('var(--spacing-xs)')}>
+        <div mix={repel('var(--spacing-s)')}>
+          <div>
+            <h2>{texts.players}</h2>
+            <p class="hint">{texts.playersHint}</p>
+          </div>
+          <button
+            type="button"
+            id="shuffle"
+            class="quiet"
+            disabled={players.length < 2}
+            mix={on('click', () => store.shuffle())}
+          >
+            {texts.shuffle}
+          </button>
+        </div>
         <div
           id="players"
-          mix={[
-            flow('var(--spacing-xs)'),
-            ref((el) => {
-              list = el
-            }),
-          ]}
+          mix={ref((el) => {
+            list = el
+          })}
         >
           {players.map((player, i) => {
             let name = player.name.trim()
             let who = name === '' ? texts.playerWithoutName(i + 1) : name
             return (
               <div key={player.id} class="player">
+                <span class="number" aria-hidden="true">
+                  {i + 1}
+                </span>
                 <input
                   defaultValue={player.name}
                   maxLength={20}
@@ -190,47 +169,38 @@ function Players(handle: Handle<{ readonly store: Store }>) {
                 />
                 <button
                   type="button"
-                  class="move"
+                  class="quiet move"
                   aria-label={texts.moveEarlier(who)}
                   disabled={i === 0}
                   mix={on('click', () => move(i, -1))}
                 >
-                  ↑
+                  <Icon name="up" />
                 </button>
                 <button
                   type="button"
-                  class="move"
+                  class="quiet move"
                   aria-label={texts.moveLater(who)}
                   disabled={i === players.length - 1}
                   mix={on('click', () => move(i, 1))}
                 >
-                  ↓
+                  <Icon name="down" />
                 </button>
                 <button
                   type="button"
+                  class="quiet remove"
                   aria-label={texts.removePlayer(i + 1)}
                   disabled={players.length === 1}
                   mix={on('click', () => store.removePlayer(player))}
                 >
-                  {texts.remove}
+                  <Icon name="remove" />
                 </button>
               </div>
             )
           })}
         </div>
-        <div mix={cluster('var(--spacing-xs)')}>
-          <button type="button" id="add" disabled={full} mix={on('click', add)}>
-            {full ? texts.playersFull(MAX_PLAYERS) : texts.add}
-          </button>
-          <button
-            type="button"
-            id="shuffle"
-            disabled={players.length < 2}
-            mix={on('click', () => store.shuffle())}
-          >
-            {texts.shuffle}
-          </button>
-        </div>
+        <button type="button" id="add" disabled={full} mix={on('click', add)}>
+          {full ? texts.playersFull(MAX_PLAYERS) : texts.add}
+        </button>
       </section>
     )
   }
