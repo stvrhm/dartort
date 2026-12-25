@@ -1,8 +1,8 @@
 import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
 import type { Store } from '../store.ts'
+import { isLanguage } from '../texts.ts'
 import type { Language } from '../texts.ts'
-import { cluster } from './cube/compositions.ts'
 
 /** Each language is named in itself, so it can be found from the wrong one. */
 const LANGUAGES: readonly { readonly value: Language; readonly label: string }[] = [
@@ -13,24 +13,22 @@ const LANGUAGES: readonly { readonly value: Language; readonly label: string }[]
 export function LanguageSwitch(handle: Handle<{ readonly store: Store }>) {
   let { store } = handle.props
   return () => (
-    <div
+    <select
       id="language"
-      role="group"
       aria-label={store.texts.language}
-      mix={cluster('var(--spacing-3xs)')}
+      value={store.language}
+      mix={on('change', (event) => {
+        let { value } = event.currentTarget
+        if (isLanguage(value)) {
+          store.setLanguage(value)
+        }
+      })}
     >
       {LANGUAGES.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          class="quiet"
-          lang={value}
-          aria-pressed={store.language === value ? 'true' : 'false'}
-          mix={on('click', () => store.setLanguage(value))}
-        >
+        <option key={value} value={value} lang={value}>
           {label}
-        </button>
+        </option>
       ))}
-    </div>
+    </select>
   )
 }

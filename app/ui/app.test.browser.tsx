@@ -142,16 +142,13 @@ describe('Language', () => {
     assert.equal(document.documentElement.lang, 'en')
 
     await page.rename(0, 'Ann')
-    await page.press(page.get('language').querySelector('[lang="de"]')!)
+    await page.select('language', 'de')
     assert.equal(document.documentElement.lang, 'de')
     assert.ok(document.title.includes('Darts-Zähler'))
     assert.equal(page.players()[0].input.value, 'Ann')
     page = page.reload()
     assert.equal(document.documentElement.lang, 'de')
-    assert.equal(
-      page.get('language').querySelector('[aria-pressed="true"]')!.textContent,
-      'Deutsch',
-    )
+    assert.equal(page.get<HTMLSelectElement>('language').value, 'de')
     assert.equal(page.saved().games.length, 1)
   })
   test('an unknown saved language falls back to the browser', () => {
