@@ -1,19 +1,23 @@
 import { on, ref } from 'remix/component'
 import type { Handle } from 'remix/component'
 
+import type { Texts } from '../texts.ts'
 import { grid } from './cube/compositions.ts'
 
 export interface Shared {
-  readonly status: string
   /** The result to copy by hand; empty when it was already copied. */
   readonly text: string
 }
 
 export function ShareBox(
-  handle: Handle<{ readonly shared: Shared | null; readonly close: () => void }>,
+  handle: Handle<{
+    readonly shared: Shared | null
+    readonly close: () => void
+    readonly texts: Texts
+  }>,
 ) {
   return () => {
-    let { shared, close } = handle.props
+    let { shared, close, texts } = handle.props
     return (
       <div
         id="shareBox"
@@ -21,7 +25,7 @@ export function ShareBox(
         mix={grid({ gutter: 'var(--spacing-s)', minItemSize: '100%' })}
       >
         <p id="shareStatus" role="status">
-          {shared?.status}
+          {shared && (shared.text === '' ? texts.copied : texts.copyBelow)}
         </p>
         {shared && shared.text !== '' && (
           <textarea
@@ -29,7 +33,7 @@ export function ShareBox(
             id="shareText"
             readOnly
             rows={8}
-            aria-label="Result to copy"
+            aria-label={texts.resultField}
             value={shared.text}
             mix={ref((el) => {
               el.focus()
@@ -38,7 +42,7 @@ export function ShareBox(
           />
         )}
         <button id="shareClose" type="button" mix={on('click', close)}>
-          Close
+          {texts.close}
         </button>
       </div>
     )

@@ -17,26 +17,59 @@ body {
 }
 
 h2 {
-  font-size: var(--text-step-3);
+  font-size: var(--text-step-2);
   line-height: var(--leading-fine);
 }
 
-:is(button, input:not([type='checkbox']), select, textarea) {
+/* `:where`, so the rules for single elements below win. */
+:where(button, input:not([type='checkbox'], [type='radio']), select, textarea) {
   min-block-size: var(--control-size);
   padding: var(--spacing-xs) var(--spacing-s);
-  border: var(--line);
+  border: var(--control-line);
   border-radius: var(--radius);
-  background: var(--color-panel);
+  background-color: var(--color-ground);
   line-height: var(--leading-fine);
 }
 
-button {
-  padding-inline: var(--spacing-m);
+/* The browser's own arrow sticks to the edge, so it is drawn here. */
+select {
+  padding-inline-end: var(--spacing-xl);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a9b1b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right var(--spacing-xs) center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
   cursor: pointer;
 }
 
+button {
+  --button-color: var(--color-raised);
+  --button-color-hover: var(--color-raised-hover);
+
+  padding-inline: var(--spacing-m);
+  border-color: transparent;
+  background-color: var(--button-color);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: scale 150ms ease-out;
+}
+
 button:hover:not(:disabled) {
-  border-color: var(--color-muted);
+  background-color: var(--button-color-hover);
+}
+
+button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+
+  button:active:not(:disabled) {
+    scale: none;
+  }
 }
 
 button:disabled {
@@ -45,10 +78,22 @@ button:disabled {
 }
 
 button.primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  --button-color: var(--color-solid);
+  --button-color-hover: var(--color-solid-hover);
+
+  color: var(--color-on-solid);
   font-weight: var(--font-weight-bold);
+}
+
+/* A button that shouldn't draw the eye: no background until it is pointed at. */
+button.quiet {
+  --button-color: transparent;
+
+  color: var(--color-muted);
+}
+
+button.quiet:hover:not(:disabled) {
+  color: var(--color-text);
 }
 
 :focus-visible {
@@ -73,6 +118,25 @@ thead th {
 
 .hint {
   color: var(--color-muted);
+  font-size: var(--text-step-0);
+}
+
+/* A group of things that belong together, on its own surface. */
+.card {
+  padding: var(--spacing-m);
+  border-radius: var(--radius-large);
+  background: var(--color-panel);
+}
+
+.icon {
+  display: block;
+  inline-size: 1.25rem;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .avg {
@@ -82,10 +146,18 @@ thead th {
   font-variant-numeric: tabular-nums;
 }
 
+[role='alert'] {
+  padding: var(--spacing-s) var(--spacing-m);
+  border: var(--stroke-width) solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-weight: var(--font-weight-bold);
+}
+
 /* The player whose turn it is, or who won. */
 .active {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-solid);
+  color: var(--color-on-solid);
 }
 
 .active .avg {

@@ -18,10 +18,32 @@
   pointer-events: none;
 }
 
+.ring {
+  fill: var(--color-board);
+  cursor: pointer;
+}
+
 .seg {
   cursor: pointer;
-  stroke: #b9bcbd;
+  fill: var(--segment-color);
+  stroke: var(--color-board-wire);
   stroke-width: 0.8;
+}
+
+.single.dark {
+  --segment-color: var(--color-single-dark);
+}
+
+.single.light {
+  --segment-color: var(--color-single-light);
+}
+
+.multiple.dark {
+  --segment-color: var(--color-multiple-dark);
+}
+
+.multiple.light {
+  --segment-color: var(--color-multiple-light);
 }
 
 .seg:hover {
@@ -42,7 +64,11 @@
   opacity: 0.3;
 }
 
+.over .ring,
 .over .seg {
   pointer-events: none;
+}
+
+.over .seg {
   opacity: 0.5;
 }

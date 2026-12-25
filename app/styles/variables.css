@@ -2,11 +2,14 @@
 :root {
   --stroke-width: 0.0625rem;
   --line: var(--stroke-width) solid var(--color-line);
+  --control-line: var(--stroke-width) solid var(--color-control-line);
+  --radius-small: 0.25rem;
   --radius: 0.5rem;
   --radius-large: 0.75rem;
 
   /* The smallest size that is easy to tap. */
-  --control-size: 3.25rem;
+  --control-size: clamp(2.75rem, 2.6rem + 0.77vw, 3.25rem);
+  --control-size-large: 3.75rem;
   --checkbox-size: 1.5rem;
 
   /* Widths: a form or notice on its own, and the least the score column needs beside the board. */

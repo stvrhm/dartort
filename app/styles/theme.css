@@ -18,21 +18,51 @@
   /* Page gutter */
   --global-gutter: var(--spacing-s-m);
 
-  /* Colors */
-  --color-ground: #14181c;
-  --color-panel: #20262c;
-  --color-line: #38414a;
-  --color-text: #f2efe6;
-  --color-muted: #a9b1b8;
-  --color-accent: #f3c64b;
-  --color-on-accent: #1b1700;
-  --color-focus: #6fb7ff;
+  /* Palette: neutral greys, and the few logo colors (public/logos/fadenkreuz) used as accents. */
+  --palette-grey-950: #14181c;
+  --palette-grey-900: #20262c;
+  --palette-grey-800: #2c343c;
+  --palette-grey-700: #38414a;
+  --palette-grey-500: #78838d;
+  --palette-grey-300: #a9b1b8;
+  --palette-grey-50: #f1f4f5;
+  --palette-royal-deep: #123eaa;
+  --palette-royal: #2155eb;
+  --palette-sky: #60d7ff;
+
+  /* Surfaces and lines */
+  --color-ground: var(--palette-grey-950);
+  --color-panel: var(--palette-grey-900);
+  --color-raised: var(--palette-grey-800);
+  --color-raised-hover: var(--palette-grey-700);
+  --color-line: var(--palette-grey-700);
+  --color-control-line: var(--palette-grey-500);
+
+  /* Text */
+  --color-text: var(--palette-grey-50);
+  --color-muted: var(--palette-grey-300);
+
+  /* Emphasis: solid for the main button and the active player, accent for small highlights */
+  --color-accent: var(--palette-sky);
+  --color-solid: var(--palette-royal);
+  --color-solid-hover: var(--palette-royal-deep);
+  --color-on-solid: var(--palette-grey-50);
+  --color-focus: var(--palette-sky);
+
+  /* Dartboard: the colors of a real board, whatever the rest of the page looks like */
+  --color-board: #0b0d0f;
+  --color-board-wire: #b9bcbd;
+  --color-single-dark: #23282c;
+  --color-single-light: #e9dcb8;
+  --color-multiple-dark: #c5342f;
+  --color-multiple-light: #1d8a50;
 
   /* Font */
   --font-text: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
 
   /* Font weights */
   --font-weight-regular: 400;
+  --font-weight-medium: 500;
   --font-weight-bold: 700;
 
   /* Text sizes */

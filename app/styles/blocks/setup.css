@@ -14,31 +14,66 @@
   margin-inline: auto;
 }
 
-#setup h1 {
-  --cluster-horizontal-alignment: center;
-
-  padding-block: var(--spacing-xs);
+#language {
+  --cluster-horizontal-alignment: flex-end;
 }
 
-#setup .primary {
-  inline-size: 100%;
-  font-size: var(--text-step-2);
+#language [aria-pressed='true'] {
+  color: var(--color-accent);
+}
+
+#brand {
+  --cluster-horizontal-alignment: center;
 }
 
 .logo {
   border-radius: 23%;
 }
 
-.wordmark {
-  max-inline-size: 65%;
-  block-size: auto;
+/* Bespoke: always the four games in one row, however narrow. */
+#mode {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-3xs);
+  padding: var(--spacing-3xs);
+  border-radius: var(--radius);
+  background: var(--color-ground);
 }
 
-.field {
-  --flow-space: var(--spacing-m);
-
+/* The radio button covers its label invisibly, so the browser's own keyboard control stays. */
+#mode label {
+  position: relative;
   display: grid;
-  gap: var(--spacing-2xs);
+  place-items: center;
+  min-block-size: var(--control-size);
+  border-radius: var(--spacing-3xs);
+  color: var(--color-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+#mode input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#mode label:hover {
+  color: var(--color-text);
+}
+
+#mode label:has(:checked) {
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 var(--stroke-width) var(--color-accent);
+  color: var(--color-accent);
+}
+
+#mode label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* Bespoke: a long label must wrap beside its checkbox, not drop below it. */
@@ -47,28 +82,108 @@
   align-items: center;
   gap: var(--spacing-s);
   min-block-size: var(--control-size);
+  cursor: pointer;
 }
 
 .check input {
   flex: none;
   inline-size: var(--checkbox-size);
   block-size: var(--checkbox-size);
-  accent-color: var(--color-accent);
+  margin: 0;
+  accent-color: var(--color-solid);
+}
+
+/* Browsers draw an empty checkbox grey. With forced colors, theirs is the one that works. */
+@media (forced-colors: none) {
+  .check input {
+    appearance: none;
+    border: var(--control-line);
+    border-radius: var(--radius-small);
+    background: var(--color-ground);
+  }
+
+  .check input:checked {
+    border-color: var(--color-accent);
+    background: var(--color-solid);
+  }
+
+  .check input:checked::before {
+    content: '';
+    display: block;
+    block-size: 100%;
+    background: var(--color-on-solid);
+    clip-path: polygon(16% 50%, 27% 39%, 42% 54%, 73% 22%, 84% 33%, 42% 76%);
+  }
+}
+
+.check .hint {
+  display: block;
 }
 
 /* Bespoke: the name takes whatever the buttons leave, and the row never wraps. */
 .player {
   display: flex;
-  gap: var(--spacing-xs);
+  align-items: center;
+  padding-block: var(--spacing-3xs);
+  border-block-end: var(--line);
 }
 
+.player:last-child {
+  border-block-end: 0;
+}
+
+.player .number {
+  flex: none;
+  inline-size: var(--spacing-l);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reads as a list until a name is pointed at or edited. */
 .player input {
   flex: 1;
   min-inline-size: 0;
+  padding-inline: var(--spacing-xs);
+  border-color: transparent;
+  background-color: transparent;
+  text-overflow: ellipsis;
 }
 
-.player .move {
+.player input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.8;
+}
+
+.player input:is(:hover, :focus) {
+  border-color: var(--color-control-line);
+  background-color: var(--color-ground);
+}
+
+.player button {
   flex: none;
   inline-size: var(--control-size);
   padding: 0;
+}
+
+#add {
+  inline-size: 100%;
+}
+
+/* Stays in view below a long list of players. */
+.start {
+  position: sticky;
+  inset-block-end: 0;
+  padding-block: var(--spacing-s);
+  background: var(--color-ground);
+}
+
+.start button {
+  inline-size: 100%;
+  min-block-size: var(--control-size-large);
+  font-size: var(--text-step-2);
+}
+
+/* Keeps a focused field from ending up behind the start button. */
+:root:has(.start) {
+  scroll-padding-block-end: calc(var(--control-size-large) + var(--spacing-xl));
 }
