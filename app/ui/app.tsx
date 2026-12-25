@@ -5,6 +5,7 @@ import { Store } from '../store.ts'
 import { AllTime } from './all-time.tsx'
 import { cluster, grid, switcher } from './cube/compositions.ts'
 import { GameScreen } from './game-screen.tsx'
+import { LanguageSwitch } from './language-switch.tsx'
 import { SavedGames } from './saved-games.tsx'
 import { Setup } from './setup.tsx'
 import { ShareBox } from './share-box.tsx'
@@ -12,9 +13,17 @@ import type { Shared } from './share-box.tsx'
 
 const SHARE_NOTE_MS = 4000
 
-export function App(handle: Handle<{ readonly storage: Storage }>) {
-  let store = new Store(handle.props.storage)
+export function App(
+  handle: Handle<{ readonly storage: Storage; readonly languages: readonly string[] }>,
+) {
+  let store = new Store(handle.props.storage, handle.props.languages)
+  function showLanguage() {
+    document.documentElement.lang = store.language
+    document.title = store.texts.title
+  }
+  showLanguage()
   function refresh() {
+    showLanguage()
     handle.update().catch(reportError)
   }
   store.addEventListener('change', refresh, { signal: handle.signal })
@@ -27,9 +36,9 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
     shared = null
     refresh()
   }
-  function showShareBox(status: string, text: string) {
+  function showShareBox(text: string) {
     clearTimeout(shareTimer)
-    shared = { status, text }
+    shared = { text }
     refresh()
     if (text === '') {
       shareTimer = setTimeout(closeShareBox, SHARE_NOTE_MS)
@@ -37,7 +46,7 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
   }
   // Use the device's share menu if there is one, otherwise copy, otherwise show the text to copy by hand.
   async function share(game: Game) {
-    let text = shareText(game)
+    let text = shareText(game, store.language)
     if ('share' in navigator && typeof navigator.share === 'function') {
       try {
         await navigator.share({ text })
@@ -50,14 +59,15 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
     }
     try {
       await navigator.clipboard.writeText(text)
-      showShareBox('Result copied. Paste it into any chat.', '')
+      showShareBox('')
     } catch {
-      showShareBox('Copy the result below:', text)
+      showShareBox(text)
     }
   }
 
   return () => (
     <div mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
+      {!store.game && <LanguageSwitch store={store} />}
       {!store.game && (
         <h1 id="brand" mix={cluster('var(--spacing-xs)')}>
           <img class="logo" src="/logos/fadenkreuz/icon.svg" width="44" height="44" alt="" />
@@ -76,14 +86,18 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
           hidden={store.games.length === 0}
           mix={grid({ gutter: 'var(--spacing-m)', minItemSize: '100%' })}
         >
-          <AllTime games={store.game ? [] : store.games} />
+          <AllTime
+            games={store.game ? [] : store.games}
+            language={store.language}
+            texts={store.texts}
+          />
           {!store.game && store.games.length > 0 && <SavedGames store={store} share={share} />}
         </div>
       </div>
-      <ShareBox shared={shared} close={closeShareBox} />
+      <ShareBox shared={shared} close={closeShareBox} texts={store.texts} />
       {store.saveFailed && (
         <p id="saveError" role="alert">
-          Couldn't save to this browser. Games will be lost when you close the page.
+          {store.texts.saveError}
         </p>
       )}
       {store.game && <GameScreen store={store} game={store.game} share={share} />}

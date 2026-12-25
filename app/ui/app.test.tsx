@@ -85,6 +85,74 @@ describe('Setup', () => {
   })
 })
 
+describe('Language', () => {
+  test('follows the browser, and is English when the app lacks its languages', () => {
+    for (let [languages, expected] of [
+      [['de-AT', 'en'], 'de'],
+      [['fr-FR', 'de'], 'de'],
+      [['en-GB', 'de'], 'en'],
+      [['fr'], 'en'],
+      [[], 'en'],
+    ] as const) {
+      openPage({ languages: [...languages] })
+      assert.equal(document.documentElement.lang, expected)
+    }
+  })
+  test('a chosen language is kept, an automatic one is not', async () => {
+    let page = openPage({ languages: ['de'] })
+    await page.start()
+    await page.hit('Triple 20')
+    await page.click('newGame')
+    page.env.languages = ['en']
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'en')
+
+    await page.rename(0, 'Ann')
+    await page.press(page.get('language').querySelector('[lang="de"]')!)
+    assert.equal(document.documentElement.lang, 'de')
+    assert.ok(document.title.includes('Darts-Zähler'))
+    assert.equal(page.players()[0].input.value, 'Ann')
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'de')
+    assert.equal(
+      page.get('language').querySelector('[aria-pressed="true"]')!.textContent,
+      'Deutsch',
+    )
+    assert.equal(page.saved().games.length, 1)
+  })
+  test('an unknown saved language falls back to the browser', () => {
+    openPage({
+      languages: ['de'],
+      storage: { darts301: JSON.stringify({ language: 'xx', names: ['A', 'B'] }) },
+    })
+    assert.equal(document.documentElement.lang, 'de')
+  })
+  test('games and shared results are in German too', async () => {
+    let shared = ''
+    let page = openPage({
+      languages: ['de'],
+      navigator: {
+        share: async ({ text }) => {
+          shared = text
+        },
+      },
+    })
+    await page.start()
+    await page.hit('Triple 20', 'Double 5')
+    await page.miss()
+    assert.equal(page.text('msg'), 'Spieler 1: 70 Punkte')
+    assert.deepEqual(page.texts(page.get('scores').children[0]), ['Spieler 1', '231', 'Ø 70,0'])
+    assert.equal(page.text('avgNote'), 'Ø = Punkte pro drei Darts')
+    await page.click('share')
+    assert.deepEqual(shared.split('\n').slice(1), [
+      'Läuft noch',
+      '',
+      '1. Spieler 1: 231 übrig, Durchschnitt 70,0',
+      '2. Spieler 2: 301 übrig, Durchschnitt –',
+    ])
+  })
+})
+
 describe('Playing', () => {
   test('clicking the board scores, and undo goes back into the previous turn', async () => {
     let page = openPage()
