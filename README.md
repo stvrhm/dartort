@@ -3,6 +3,7 @@
 Darts scorer for up to 10 players. Click the board to enter each dart.
 
 - Games: 301, 501 (optional double in and double out), Half-it, Cricket (optional cut-throat)
+- In German and English: starts in the browser's language, with a switch on the start page
 - Undo, finish suggestions, averages, leaderboards, saved games and sharing results
 
 Games are stored in the browser's localStorage, so they stay on that device and that address.
@@ -19,6 +20,8 @@ pnpm preview  # Serve that build
 pnpm check    # Types, lint, format, unused code and tests
 pnpm format   # Format the code
 ```
+
+The page tests run in Chromium. Download it once, and again after a Playwright update: `pnpm exec playwright install chromium`.
 
 The app uses the Fadenkreuz logo in `public/logos/`. The other variants are in `logos/` and aren't deployed.
 

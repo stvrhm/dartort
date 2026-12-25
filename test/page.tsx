@@ -1,5 +1,4 @@
-// Opens the real app on a simulated page, with its own storage, and offers shortcuts for using it.
-import './dom.ts'
+// Opens the real app in the test browser, with its own storage, and offers shortcuts for using it.
 import { render } from 'remix/component/test'
 import type { Game, Mode } from '../app/rules.ts'
 import { App } from '../app/ui/app.tsx'
@@ -8,6 +7,8 @@ export interface Env {
   /** What the browser has stored; tests may change these fields at any time. */
   storage: Record<string, string>
   storageFull?: boolean
+  /** The browser's languages, most preferred first. */
+  languages?: string[]
   confirm: () => boolean
   navigator: {
     share?: (data: { text: string }) => Promise<void>
@@ -41,12 +42,16 @@ export function openPage(options: Partial<Env> = {}) {
     },
   } as Storage
 
-  let { container, act: flush, cleanup } = render(<App storage={storage} />)
+  let {
+    container,
+    act: flush,
+    cleanup,
+  } = render(<App storage={storage} languages={env.languages ?? ['en']} />)
   // Each action gets its own turn of the event loop, as real ones do; Remix takes many updates in one turn for an endless loop.
   async function act(action: () => unknown) {
     await flush(action)
     await new Promise((resolve) => {
-      setImmediate(resolve)
+      setTimeout(resolve)
     })
   }
   closeLast = cleanup
@@ -79,6 +84,9 @@ export function openPage(options: Partial<Env> = {}) {
   let page = {
     act,
     checked: (id: string) => get<HTMLInputElement>(id).checked,
+    async chooseMode(mode: Mode) {
+      await press(get('mode').querySelector(`[value="${mode}"]`)!)
+    },
     click: (id: string) => press(get(id)),
     disabled: (id: string) => get<HTMLButtonElement>(id).disabled,
     env,
@@ -102,8 +110,8 @@ export function openPage(options: Partial<Env> = {}) {
         .join(''),
     players: () =>
       [...get('players').children].map((row) => ({
-        button: (name: string) =>
-          [...row.querySelectorAll('button')].find((b) => b.textContent === name)!,
+        button: (name: '↑' | '↓' | 'Remove') =>
+          row.querySelectorAll('button')[['↑', '↓', 'Remove'].indexOf(name)],
         input: row.querySelector('input')!,
       })),
     press,
@@ -133,7 +141,7 @@ export function openPage(options: Partial<Env> = {}) {
       return !!element && !element.closest('[hidden]')
     },
     async start(mode: Mode = '301') {
-      await page.select('mode', mode)
+      await page.chooseMode(mode)
       await press(get('setup').querySelector('.primary')!)
     },
     text: (id: string) => get(id).textContent,

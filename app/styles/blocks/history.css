@@ -11,12 +11,21 @@
   overflow-wrap: anywhere;
 }
 
+#allTimeTable tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+#allTimeTable .rank {
+  color: var(--color-muted);
+  font-weight: var(--font-weight-regular);
+}
+
 #savedList li {
   padding-block: var(--spacing-s);
   border-block-start: var(--line);
   overflow-wrap: anywhere;
 }
 
-#savedList .title {
-  font-weight: var(--font-weight-bold);
+#savedList li:last-child {
+  padding-block-end: 0;
 }

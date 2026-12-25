@@ -6,7 +6,8 @@ Taken over from mundpropaganda-remixed, cut down to what this app needs.
 
 - `app/rules.ts`: the rules of every game. No DOM, no storage. A game is a list of throws and every score is derived by replaying it.
 - `app/store.ts`: the app's data and every action on it. Data is replaced, never changed in place. Components listen for `change`.
-- `app/format.ts`: the words for games and results.
+- `app/texts.ts`: every word on screen, in German and English. New text goes there in both languages.
+- `app/format.ts`: turns games and results into those words.
 - `app/ui/`: one file per part of the screen. `app.tsx` puts them together.
 - `app/ui/cube/compositions.ts`: the layout helpers.
 - `app/styles/`: `app.css` is the entry and sets the layer order; `theme.css` has the design tokens, `compositions/` the layouts and `blocks/` one file per part of the screen.
@@ -20,6 +21,7 @@ Taken over from mundpropaganda-remixed, cut down to what this app needs.
 - `flow` on an element also sets the space above it when its parent is a `flow`. Wrap it in a `div` to keep the parent's space.
 - A block holds the look of one part. It never sets `gap` or `display` on an element that has a composition; the layer order would ignore it anyway.
 - Spacing and sizes come from tokens or `variables.css`, and properties are logical (`margin-inline`, not `margin-left`).
+- Colors come from the `--color-*` roles in `theme.css`; [the design system](DESIGN.md) says what each is for. Never use a `--palette-*` step or a raw color in a block or component.
 - A styled list has `role="list"`, which removes its bullets and keeps it a list in Safari.
 
 ## Saved games
@@ -39,4 +41,4 @@ People have games stored under the localStorage key `darts301`. Keep the key, ke
 
 - Tests sit beside their module (`rules.test.ts`); shared helpers are in `test/`.
 - Rules are tested directly. The page is tested by using it the way a player does, through `test/page.tsx`.
-- The page tests run on jsdom, which has no layout. Check visual changes in a browser.
+- Page tests are named `*.test.browser.tsx` and run in Chromium through Playwright. They load no app styles, so check visual changes in the running app.

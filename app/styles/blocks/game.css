@@ -11,13 +11,10 @@
   align-items: start;
 }
 
-:is(#now, #side) {
-  grid-column: 2;
-}
-
 /* The text in them is sized by their column's width (cqi). */
 :is(#now, #side) {
   container-type: inline-size;
+  grid-column: 2;
 }
 
 /* Stays in view while a long player list scrolls. */
@@ -55,7 +52,6 @@
 }
 
 #nowScore {
-  color: var(--color-accent);
   font-size: var(--score-size);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -113,6 +109,11 @@
 #controls {
   max-inline-size: var(--board-size);
   margin-inline: auto;
+}
+
+/* One line each, also in German under the small board of a phone on its side. */
+#controls button {
+  padding-inline: var(--spacing-2xs);
 }
 
 /* As tall as its button, which goes away when the game is over. */
