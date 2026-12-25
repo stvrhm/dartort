@@ -25,7 +25,7 @@ h2 {
 :where(button, input:not([type='checkbox'], [type='radio']), select, textarea) {
   min-block-size: var(--control-size);
   padding: var(--spacing-xs) var(--spacing-s);
-  border: var(--line);
+  border: var(--control-line);
   border-radius: var(--radius);
   background-color: var(--color-ground);
 }
@@ -77,10 +77,10 @@ button:disabled {
 }
 
 button.primary {
-  --button-color: var(--color-accent);
-  --button-color-hover: var(--color-accent-hover);
+  --button-color: var(--color-solid);
+  --button-color-hover: var(--color-solid-hover);
 
-  color: var(--color-on-accent);
+  color: var(--color-on-solid);
   font-weight: var(--font-weight-bold);
 }
 
@@ -145,10 +145,18 @@ thead th {
   font-variant-numeric: tabular-nums;
 }
 
+[role='alert'] {
+  padding: var(--spacing-s) var(--spacing-m);
+  border: var(--stroke-width) solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-weight: var(--font-weight-bold);
+}
+
 /* The player whose turn it is, or who won. */
 .active {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-solid);
+  color: var(--color-on-solid);
 }
 
 .active .avg {

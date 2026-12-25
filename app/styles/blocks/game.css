@@ -44,7 +44,6 @@
 }
 
 #nowScore {
-  color: var(--color-accent);
   font-size: var(--text-step-4);
   font-weight: var(--font-weight-black);
   font-variant-numeric: tabular-nums;
