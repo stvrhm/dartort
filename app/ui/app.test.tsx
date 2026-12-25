@@ -102,6 +102,14 @@ describe('Playing', () => {
     page = page.reload()
     assert.equal(page.text('nowName'), 'Player 2')
   })
+  test('clicking the number ring counts as a miss', async () => {
+    let page = openPage()
+    await page.start()
+    await page.hit('Treble 20')
+    await page.press(page.get('board').querySelector('.ring')!)
+    assert.deepEqual(page.saved().games[0].throws, [T20, MISS])
+    assert.equal(page.text('nowScore'), '241')
+  })
   test('the board can be played with the keyboard', async () => {
     let page = openPage()
     await page.start()
