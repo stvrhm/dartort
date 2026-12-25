@@ -19,6 +19,11 @@
   :focus-visible { outline:3px solid #6fb7ff; outline-offset:2px; }
 
   #setup { max-width:440px; margin:auto; }
+  #allTime { max-width:440px; margin:32px auto 0; }
+  #allTimeTable { width:100%; margin-bottom:8px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #allTimeTable th, #allTimeTable td { padding:7px 0 7px 12px; text-align:right; border-bottom:1px solid var(--line); }
+  #allTimeTable thead th { color:var(--dim); font-size:.85rem; }
+  #allTimeTable th:first-child { padding-left:0; text-align:left; overflow-wrap:anywhere; }
   #saved { max-width:440px; margin:32px auto 0; }
   h2 { margin:0 0 8px; font-size:1.2rem; }
   #savedList { list-style:none; margin:0; padding:0; }
@@ -123,6 +128,14 @@
     </div>
     <button class="primary">Start game</button>
   </form>
+  <section id="allTime" hidden>
+    <h2>All-time leaderboard</h2>
+    <label class="field">Show
+      <select id="allTimeMode"><option value="all">All games</option><option value="x01">301 and 501</option><option value="half">Half-it</option><option value="cricket">Cricket</option></select>
+    </label>
+    <table id="allTimeTable"></table>
+    <p id="allTimeNote" class="hint"></p>
+  </section>
   <section id="saved" hidden>
     <h2>Saved games</h2>
     <ul id="savedList"></ul>
@@ -341,6 +354,39 @@ function stateOf(g) {
   return { ...s, winners: s.winner === null ? null : [s.winner], needsDouble: !!g.doubleIn && s.scores[s.player] === startScore,
     earned: s.scores.map(x => startScore - x) };
 }
+
+// Wins and averages per player over finished games with at least two players.
+// mode: 'all', 'x01' (301 and 501), 'half' or 'cricket'. Names match regardless of case.
+function allTimeStats(games, mode) {
+  const players = new Map();
+  for (const g of games) {
+    const group = g.mode === 'half' || g.mode === 'cricket' ? g.mode : 'x01';
+    if (g.names.length < 2 || (mode !== 'all' && mode !== group)) continue;
+    const s = stateOf(g);
+    if (!s.winners) continue;
+    const played = new Set(), won = new Set(); // a name used twice in one game still counts once
+    g.names.forEach((name, i) => {
+      const key = name.trim().toLowerCase();
+      const p = players.get(key) || { wins: 0, played: 0, thrown: 0, earned: 0 };
+      players.set(key, p);
+      p.name = name; // latest spelling
+      p.thrown += s.thrown[i];
+      p.earned += s.earned[i];
+      played.add(p);
+      if (s.winners.includes(i)) won.add(p);
+    });
+    for (const p of played) p.played++;
+    for (const p of won) p.wins++;
+  }
+  // Most wins first; with equal wins, whoever needed fewer games.
+  const rows = [...players.values()].sort((a, b) => b.wins - a.wins || a.played - b.played || a.name.localeCompare(b.name));
+  rows.forEach((p, i) => {
+    const prev = rows[i - 1];
+    p.rank = prev && prev.wins === p.wins && prev.played === p.played ? prev.rank : i + 1;
+    p.average = p.thrown ? (p.earned * 3 / p.thrown).toFixed(1) : '–';
+  });
+  return rows;
+}
 // --- end rules ---
 
 const MAX = 10, KEY = 'darts301';
@@ -433,8 +479,36 @@ async function shareGame(g) {
   }
 }
 
+function renderAllTime() {
+  $('allTime').hidden = !!game || !allTimeStats(games, 'all').length;
+  if ($('allTime').hidden) return;
+  const mode = $('allTimeMode').value, rows = allTimeStats(games, mode);
+  // Points and marks can't be averaged together, so "All games" has no average.
+  const withAverage = mode !== 'all';
+  const makeRow = (tag, scope, cells) => {
+    const row = document.createElement('tr');
+    row.append(...cells.map((text, i) => {
+      const el = document.createElement(i ? tag : 'th');
+      if (scope === 'col' || !i) el.setAttribute('scope', scope);
+      el.textContent = text;
+      return el;
+    }));
+    return row;
+  };
+  const head = document.createElement('thead'), body = document.createElement('tbody');
+  head.append(makeRow('th', 'col', ['Player', 'Wins', 'Played', 'Win %', ...(withAverage ? ['Avg'] : [])]));
+  body.append(...rows.map(p => makeRow('td', 'row',
+    [`${p.rank}. ${p.name}`, p.wins, p.played, Math.round(p.wins / p.played * 100) + '%', ...(withAverage ? [p.average] : [])])));
+  $('allTimeTable').hidden = !rows.length;
+  $('allTimeTable').replaceChildren(head, body);
+  $('allTimeNote').textContent = !rows.length ? 'No finished games of this type yet.'
+    : 'Counts finished games with two or more players.'
+      + (withAverage ? ` Avg = ${mode === 'cricket' ? 'marks' : 'points'} per three darts.` : '');
+}
+
 function renderSaved() {
   $('saved').hidden = !!game || !games.length;
+  if (game) return;
   $('savedList').replaceChildren(...games.map(g => {
     const s = stateOf(g), li = document.createElement('li');
     const make = (tag, text, cls) => {
@@ -450,7 +524,7 @@ function renderSaved() {
     const remove = make('button', 'Delete', '');
     remove.setAttribute('aria-label', `Delete ${about}`);
     remove.onclick = () => {
-      if (!confirm('Delete this saved game?')) return;
+      if (!confirm('Delete this saved game? It will no longer count in the all-time leaderboard.')) return;
       games = games.filter(x => x !== g);
       save(); render();
     };
@@ -523,6 +597,7 @@ function renderSetup() {
 function render() {
   $('setup').hidden = !!game;
   $('game').hidden = !game;
+  renderAllTime();
   renderSaved();
   if (!game) return renderSetup();
 
@@ -710,6 +785,7 @@ function startGame({ mode, names, doubleIn, doubleOut, cutThroat }) {
   save(); render();
 }
 
+$('allTimeMode').onchange = renderAllTime;
 $('mode').onchange = $('cutThroat').onchange = renderSetup;
 $('shuffle').onclick = () => {
   for (let i = names.length - 1; i > 0; i--) {
