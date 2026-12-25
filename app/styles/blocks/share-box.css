@@ -1,0 +1,17 @@
+/* Floats over the bottom of the page. */
+#shareBox {
+  position: fixed;
+  inset: auto var(--global-gutter) var(--global-gutter);
+  z-index: 1;
+  max-inline-size: var(--measure-column);
+  margin-inline: auto;
+  padding: var(--spacing-m);
+  border: var(--stroke-width) solid var(--color-muted);
+  border-radius: var(--radius-large);
+  background: var(--color-panel);
+}
+
+#shareText {
+  inline-size: 100%;
+  background: var(--color-ground);
+}

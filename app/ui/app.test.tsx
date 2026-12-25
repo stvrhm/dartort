@@ -1,0 +1,679 @@
+import * as assert from 'remix/assert'
+import { describe, test } from 'remix/test'
+import type { Dart, Game } from '../rules.ts'
+import { MISS, MISSES, T, T20 } from '../../test/darts.ts'
+import { openGames, openPage, type Env, type Page } from '../../test/page.tsx'
+
+describe('Setup', () => {
+  test('allows at most ten players', async () => {
+    let page = openPage()
+    for (let i = 0; i < 12; i++) {
+      await page.click('add')
+    }
+    assert.equal(page.get('players').children.length, 10)
+    assert.ok(page.disabled('add'))
+    await page.start()
+    assert.equal(page.get('scores').children.length, 10)
+  })
+  test('shows only the options and rules of the chosen game', async () => {
+    let page = openPage()
+    function visible() {
+      return ['doubleIn', 'doubleOut', 'cutThroat', 'rules'].filter(page.shows)
+    }
+    assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
+    await page.select('mode', '501')
+    assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
+    await page.select('mode', 'half')
+    assert.deepEqual(visible(), ['rules'])
+    assert.ok(page.text('rules').startsWith('Everyone starts with 40.'))
+    await page.select('mode', 'cricket')
+    assert.deepEqual(visible(), ['cutThroat', 'rules'])
+    assert.ok(page.text('rules').includes('Extra hits score points'))
+    await page.click('cutThroat')
+    assert.deepEqual(visible(), ['cutThroat', 'rules'])
+    assert.ok(page.text('rules').includes('Extra hits give points to every opponent'))
+  })
+
+  async function withNames(...names: readonly string[]) {
+    let page = openPage()
+    while (page.players().length < names.length) {
+      await page.click('add')
+    }
+    for (let [i, name] of names.entries()) {
+      await page.rename(i, name)
+    }
+    return page
+  }
+  test('arrows reorder the players and keep focus on the moved one', async () => {
+    let page = await withNames('A', 'B', 'C')
+    assert.ok(page.players()[0].button('↑').disabled)
+    assert.ok(page.players()[2].button('↓').disabled)
+    await page.press(page.players()[2].button('↑'))
+    assert.equal(page.names(), 'ACB')
+    assert.equal(document.activeElement, page.players()[1].button('↑'))
+    await page.press(page.players()[1].button('↑'))
+    assert.equal(page.names(), 'CAB')
+    assert.equal(document.activeElement, page.players()[0].button('↓')) // ↑ is disabled at the top
+    await page.press(page.players()[0].button('↓'))
+    assert.equal(page.names(), 'ACB')
+  })
+  test('turns follow the chosen order, also after renaming a moved player', async () => {
+    let page = await withNames('A', 'B', 'C')
+    await page.press(page.players()[2].button('↑'))
+    await page.rename(1, 'D')
+    await page.start()
+    for (let name of ['A', 'D', 'B', 'A']) {
+      assert.equal(page.text('nowName'), name)
+      await page.miss(3)
+    }
+  })
+  test('shuffle keeps every player and reaches every order', async () => {
+    let page = await withNames('A', 'B', 'C')
+    let orders = new Set<string>()
+    for (let i = 0; i < 300; i++) {
+      await page.click('shuffle')
+      orders.add(page.names())
+    }
+    assert.deepEqual(
+      [...orders].toSorted((a, b) => a.localeCompare(b)),
+      ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'],
+    )
+    await page.press(page.players()[0].button('Remove'))
+    await page.press(page.players()[0].button('Remove'))
+    assert.equal(page.names().length, 1)
+    assert.ok(page.disabled('shuffle'))
+  })
+})
+
+describe('Playing', () => {
+  test('clicking the board scores, and undo goes back into the previous turn', async () => {
+    let page = openPage()
+    await page.start()
+    assert.equal(page.segments().length, 82)
+    await page.hit('Treble 20')
+    assert.equal(page.text('nowScore'), '241')
+    await page.hit('Double 5', 'Bullseye, 50')
+    assert.equal(page.text('nowName'), 'Player 2')
+    assert.equal(page.text('msg'), 'Player 1: scored 120')
+    await page.click('undo')
+    assert.equal(page.text('nowName'), 'Player 1')
+    assert.equal(page.text('nowScore'), '231')
+    await page.miss()
+    page = page.reload()
+    assert.equal(page.text('nowName'), 'Player 2')
+  })
+  test('the board can be played with the keyboard', async () => {
+    let page = openPage()
+    await page.start()
+    let segments = page.segments()
+    assert.ok(segments.every((segment) => segment.getAttribute('tabindex') === '0'))
+    for (let key of ['Enter', ' ', 'a']) {
+      await page.act(() =>
+        segments[1].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key })),
+      )
+    }
+    assert.equal(page.text('nowScore'), '181') // Two treble 20s; other keys do nothing
+  })
+  test('501 works like 301 and shows live averages', async () => {
+    let page = openPage()
+    await page.start('501')
+    await page.hit('Treble 20')
+    assert.deepEqual(page.texts(page.get('scores').children[0]), ['Player 1', '441', 'avg 180.0'])
+    await page.miss()
+    assert.equal(page.texts(page.get('scores').children[0])[2], 'avg 90.0')
+    page = page.reload()
+    assert.equal(page.text('nowScore'), '441')
+    await page.click('newGame')
+    assert.ok(page.savedTitles()[0].startsWith('501: '))
+  })
+  test('double in lights only the doubles until the player is in', async () => {
+    let page = openPage()
+    await page.click('doubleIn')
+    await page.click('doubleOut')
+    await page.start()
+    assert.equal(page.lit(), 21)
+    assert.ok(page.shows('target'))
+    await page.hit('Treble 20')
+    assert.equal(page.text('nowScore'), '301')
+    await page.hit('Double 20')
+    assert.equal(page.text('nowScore'), '261')
+    assert.equal(page.lit(), 82)
+    assert.ok(!page.shows('target'))
+    await page.click('undo')
+    assert.equal(page.lit(), 21)
+    await page.hit('Double 20')
+    page = page.reload()
+    assert.equal(page.text('nowScore'), '261')
+    await page.click('newGame')
+    assert.equal(page.checked('doubleIn'), true)
+    assert.ok(page.savedTitles()[0].startsWith('301, double in, double out: '))
+  })
+  test('finish suggestions follow the score and darts left', async () => {
+    let page = openPage()
+    function routes() {
+      return page.texts(page.get('finish'))
+    }
+    await page.click('doubleOut')
+    await page.start()
+    assert.deepEqual(routes(), [])
+    await page.hit('Treble 20', 'Treble 20', 'Single 11')
+    await page.miss(3)
+    assert.equal(routes()[1], 'T20 → T20 → Bull 50')
+    await page.hit('Treble 20')
+    assert.equal(routes()[1], 'T20 → Bull 50')
+    await page.hit('Single 20')
+    assert.deepEqual(routes(), []) // 90 with one dart
+    await page.click('undo')
+    await page.hit('Treble 20')
+    assert.equal(routes()[1], 'Bull 50')
+    await page.hit('Bullseye, 50')
+    assert.deepEqual(routes(), [])
+    await page.click('newGame')
+    await page.start('cricket')
+    assert.ok(!page.shows('finish'))
+  })
+  test('Half-it shows and lights the current target', async () => {
+    let page = openPage()
+    await page.start('half')
+    assert.equal(page.text('nowScore'), '40')
+    assert.equal(page.text('target'), 'Round 1 of 9: 15')
+    assert.equal(page.lit(), 4)
+    await page.miss(3)
+    assert.equal(page.text('msg'), 'Player 1: no hits, score halved')
+    page = page.reload()
+    assert.equal(page.text('nowName'), 'Player 2')
+    await page.miss(51)
+    assert.equal(page.text('nowName'), 'Tie: Player 1, Player 2')
+    assert.ok(page.disabled('miss'))
+    await page.click('undo')
+    assert.equal(page.text('target'), 'Round 9 of 9: Bull')
+  })
+})
+
+describe('Cricket page', () => {
+  test('shows marks and dims numbers everyone has closed', async () => {
+    let page = openPage()
+    await page.start('cricket')
+    assert.ok(!page.shows('scores'))
+    assert.ok(page.shows('marks'))
+    assert.ok(!page.shows('target'))
+    assert.equal(page.lit(), 26)
+    await page.hit('Treble 20', 'Single 20', 'Single 5')
+    assert.equal(page.text('msg'), 'Player 1: 4 marks, 20 points')
+    let [player, twenty, ...rest] = page.get('marks').querySelector('tbody tr')!.children
+    assert.equal(player.children[0].textContent, 'avg 4.0')
+    assert.equal(twenty.children[0].textContent, 'Ⓧ')
+    assert.equal(rest.length, 7)
+    assert.equal(rest.at(-1)!.textContent, '20')
+    assert.equal(page.text('avgNote'), 'avg = marks per three darts')
+    await page.hit('Treble 20')
+    assert.equal(page.lit(), 22)
+    await page.click('undo')
+    assert.equal(page.lit(), 26)
+    page = page.reload()
+    assert.equal(page.text('nowName'), 'Player 2')
+    await page.click('newGame')
+    await page.start('301')
+    for (let id of ['marks', 'tally', 'need']) {
+      assert.ok(!page.shows(id), id)
+    }
+    assert.ok(page.shows('scores'))
+  })
+  test('cut-throat is remembered and named', async () => {
+    let page = openPage()
+    await page.select('mode', 'cricket')
+    await page.click('cutThroat')
+    await page.start('cricket')
+    await page.hit('Treble 20', 'Single 20', 'Single 5')
+    assert.equal(page.text('msg'), 'Player 1: 4 marks, gave away 20 points')
+    assert.equal(page.text('nowScore'), '20')
+    page = page.reload()
+    assert.equal(page.text('nowScore'), '20')
+    await page.click('newGame')
+    assert.equal(page.checked('cutThroat'), true)
+    assert.ok(page.savedTitles()[0].startsWith('Cut-throat Cricket: '))
+  })
+
+  function cricket(names: readonly string[], throws: readonly Dart[], options: Partial<Game> = {}) {
+    return openGames([{ mode: 'cricket', names, throws, ...options }])
+  }
+  function tiles(page: Page) {
+    return [...page.get('tally').children].map((tile) => page.texts(tile).join())
+  }
+  function need(page: Page) {
+    return page.text('need')
+  }
+  let two = ['Ann', 'Bo']
+  test('tiles show open, scoring and done numbers', async () => {
+    assert.deepEqual(
+      tiles(cricket(two, [])),
+      ['20', '19', '18', '17', '16', '15', 'Bull'].map((n) => `${n},,3 to go`),
+    )
+    assert.deepEqual(tiles(cricket(two, [T20, T(19, 2)])).slice(0, 3), [
+      '20,Ⓧ,+20',
+      '19,X,1 to go',
+      '18,,3 to go',
+    ])
+    assert.equal(tiles(cricket(two, [T20, MISS, MISS, T20]))[0], '20,Ⓧ,done')
+    assert.equal(tiles(cricket(['Ann'], [T20]))[0], '20,Ⓧ,done')
+  })
+  test('says what is needed to win', async () => {
+    assert.equal(need(cricket(two, [])), 'To win: close 7 more')
+    assert.equal(need(cricket(two, [T20, T(19, 2)])), 'To win: close 6 more')
+    for (let cutThroat of [false, true]) {
+      assert.equal(
+        need(cricket(two, [T20, T20, MISS], { cutThroat })),
+        'To win: close 7 more and make up 60 points',
+      )
+    }
+    let page = cricket(two, [
+      T20,
+      T(19, 3),
+      T(18, 3),
+      T(15, 3),
+      T(15),
+      MISS,
+      T(17, 3),
+      T(16, 3),
+      T(15, 3),
+      ...MISSES,
+      T(25, 2),
+      T(25),
+    ])
+    assert.equal(need(page), 'To win: make up 15 points')
+    await page.hit('Single 20')
+    assert.equal(page.text('nowName'), 'Ann wins!')
+    assert.equal(need(page), '')
+    await page.click('undo')
+    assert.equal(need(page), 'To win: make up 15 points')
+  })
+})
+
+describe('Leaderboards', () => {
+  function list(page: Page) {
+    return [...page.get('scores').children].map(
+      (row) => `${page.texts(row).slice(0, 2).join(' ')}${row.className !== '' ? '*' : ''}`,
+    )
+  }
+  let names = ['Ann', 'Bo', 'Cy']
+  test('switches between throwing order and live standings', async () => {
+    let page = openGames([
+      { mode: '301', names, throws: [T(20), MISS, MISS, T20, MISS, MISS, T(20), MISS, MISS] },
+    ])
+    assert.equal(page.text('listTitle'), 'Throwing order')
+    assert.deepEqual(list(page), ['Ann 281*', 'Bo 241', 'Cy 281'])
+    await page.click('listToggle')
+    assert.equal(page.text('listTitle'), 'Leaderboard')
+    assert.deepEqual(list(page), ['1. Bo 241', '2. Ann 281*', '2. Cy 281'])
+    await page.hit('Treble 20')
+    assert.deepEqual(list(page), ['1. Ann 221*', '2. Bo 241', '3. Cy 281'])
+    await page.click('listToggle')
+    assert.deepEqual(list(page), ['Ann 221*', 'Bo 241', 'Cy 281'])
+  })
+  test('a finished game shows its leaderboard', async () => {
+    let page = openGames([
+      { mode: 'half', names, throws: [...Array(78).fill(MISS), T(25, 2), MISS, MISS] },
+    ])
+    assert.equal(page.text('listTitle'), 'Leaderboard')
+    assert.ok(!page.shows('listToggle'))
+    assert.deepEqual(
+      list(page).map((row) => row.replace(/ \d+/u, '')),
+      ['1. Cy*', '2. Ann', '2. Bo'],
+    )
+    await page.click('undo')
+    assert.equal(page.text('listTitle'), 'Throwing order')
+    assert.ok(page.shows('listToggle'))
+  })
+  test('sorts the Cricket table by rank', async () => {
+    let page = openGames([
+      { mode: 'cricket', names: ['Ann', 'Bo'], throws: [...MISSES, T20, T(20), MISS] },
+    ])
+    function rows() {
+      return [...page.get('marks').querySelectorAll('tbody tr')].map(
+        (row) => `${row.children[0].firstChild!.textContent} ${row.children[8].textContent}`,
+      )
+    }
+    assert.deepEqual(rows(), ['Ann 0', 'Bo 20'])
+    await page.click('listToggle')
+    assert.deepEqual(rows(), ['1. Bo 20', '2. Ann 0'])
+  })
+  test('the all-time table filters, and follows deleted games', async () => {
+    function win(...players: string[]): Game {
+      return {
+        mode: '301',
+        names: players,
+        throws: [T20, T20, T20, ...MISSES, T20, T20, T(1)],
+      }
+    }
+    let cricket: Game = {
+      mode: 'cricket',
+      names: ['Anna', 'Bo'],
+      throws: [
+        T20,
+        T(19, 3),
+        T(18, 3),
+        ...MISSES,
+        T(17, 3),
+        T(16, 3),
+        T(15, 3),
+        ...MISSES,
+        T(25, 2),
+        T(25),
+      ],
+    }
+    let page = openGames([win('Anna', 'Bo'), win('Cy', 'Bo'), cricket], -1)
+    function rows() {
+      return [...page.get('allTimeTable').querySelectorAll('tbody tr')].map((row) =>
+        page.texts(row).join('|'),
+      )
+    }
+    function filter(mode: string) {
+      return page.select('allTimeMode', mode)
+    }
+    assert.ok(page.shows('allTime'))
+    assert.deepEqual(rows(), ['1. Anna|2|2|100%', '2. Cy|1|1|100%', '3. Bo|0|3|0%'])
+    await filter('cricket')
+    assert.deepEqual(rows(), ['1. Anna|1|1|100%|7.9', '2. Bo|0|1|0%|0.0'])
+    await page.press(page.savedButton(0, 'Delete'))
+    assert.ok(!page.shows('allTimeTable'))
+    assert.equal(page.text('allTimeNote'), 'No finished games of this type yet.')
+    await filter('all')
+    assert.equal(rows().length, 3)
+    await filter('x01')
+    await page.press(page.savedButton(0, 'Open'))
+    assert.ok(!page.shows('allTime'))
+    await page.click('newGame')
+    assert.ok(page.shows('allTime'))
+    assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, 'x01') // Kept during the game
+    assert.equal(rows()[0], '1. Anna|1|1|100%|150.5')
+    assert.ok(!openPage().shows('allTime'))
+  })
+})
+
+describe('Saved games', () => {
+  test('are kept, resumed, viewed and deleted', async () => {
+    let page = openPage()
+    assert.ok(!page.shows('saved'))
+    await page.start()
+    await page.click('newGame')
+    assert.equal(page.saved().games.length, 0) // Nothing thrown, nothing kept
+    await page.start()
+    await page.hit('Treble 20')
+    await page.click('newGame')
+    assert.ok(page.shows('saved'))
+    await page.start('cricket')
+    await page.hit('Treble 19')
+    assert.ok(!page.shows('saved'))
+
+    page = page.reload() // Back in the open game
+    assert.ok(!page.shows('setup'))
+    assert.ok(page.shows('marks'))
+    await page.click('newGame')
+    page = page.reload()
+    assert.deepEqual(
+      page.savedTitles().map((title) => title.split(':')[0]),
+      ['Cricket', '301'],
+    )
+    assert.ok(page.savedStatus(1).startsWith('In progress · '))
+
+    await page.press(page.savedButton(1, 'Open'))
+    assert.equal(page.text('nowScore'), '241')
+    await page.hit('Treble 20', 'Treble 20')
+    await page.miss(3)
+    await page.hit('Treble 20', 'Treble 20', 'Single 1')
+    assert.equal(page.text('nowName'), 'Player 1 wins!')
+    assert.equal(page.text('rematch'), 'Play again')
+    await page.click('rematch')
+    assert.equal(page.text('nowScore'), '301')
+    assert.equal(page.saved().games.length, 3)
+    await page.hit('Single 1')
+    await page.click('newGame')
+    assert.equal(page.savedButton(2, 'Open').textContent, 'View')
+    assert.ok(page.savedStatus(2).startsWith('Player 1 wins!'))
+
+    page.env.confirm = () => false
+    await page.press(page.savedButton(0, 'Delete'))
+    assert.equal(page.savedTitles().length, 3)
+    page.env.confirm = () => true
+    await page.press(page.savedButton(0, 'Delete'))
+    assert.equal(page.savedTitles().length, 2)
+    assert.equal(page.saved().games.length, 2)
+  })
+  test('load from the older format with a single game', async () => {
+    function load(data: object) {
+      return openPage({
+        storage: { darts301: JSON.stringify({ doubleOut: false, names: ['A', 'B'], ...data }) },
+      })
+    }
+    let game = { doubleOut: false, names: ['A', 'B'] }
+    assert.equal(load({ game: { ...game, throws: [T20] } }).text('nowScore'), '241') // Before Half-it
+    let page = load({ game: { ...game, mode: 'half', throws: [T(15)] }, mode: 'half' })
+    assert.equal(page.text('nowScore'), '55')
+    await page.click('newGame')
+    assert.equal(page.savedStatus(0), 'In progress')
+    let empty = load({ game: null })
+    assert.ok(empty.shows('setup'))
+    assert.ok(!empty.shows('saved'))
+  })
+  test('warn when the browser cannot save', async () => {
+    let page = openPage({ storageFull: true })
+    await page.start()
+    assert.ok(page.shows('saveError'))
+  })
+})
+
+describe('Sharing', () => {
+  async function share(game: Game) {
+    let text = ''
+    let page = openGames([game], 0, {
+      navigator: {
+        share: async (data) => {
+          text = data.text
+        },
+      },
+    })
+    await page.click('share')
+    return text.split('\n')
+  }
+  let cricketWin: Game = {
+    mode: 'cricket',
+    names: ['Ann', 'Bo'],
+    throws: [
+      T20,
+      T(19, 3),
+      T(18, 3),
+      ...MISSES,
+      T(17, 3),
+      T(16, 3),
+      T(15, 3),
+      ...MISSES,
+      T(25, 2),
+      T(25),
+    ],
+  }
+
+  test('lists the standings with shared ranks', async () => {
+    let lines = await share({
+      mode: '301',
+      names: ['Ann', 'Bo', 'Cy'],
+      started: 1766690000000,
+      throws: [T(20), MISS, MISS, T20, MISS, MISS, T(20), MISS, MISS],
+    })
+    assert.ok(lines[0].startsWith('Darts 301, '))
+    assert.deepEqual(lines.slice(1), [
+      'In progress',
+      '',
+      '1. Bo: 241 left, average 60.0',
+      '2. Ann: 281 left, average 20.0',
+      '2. Cy: 281 left, average 20.0',
+    ])
+  })
+  test('names the rules and ranks by them', async () => {
+    assert.deepEqual(
+      await share({ doubleOut: true, mode: '501', names: ['Ann', 'Bo'], throws: [T20, T20, T20] }),
+      [
+        'Darts 501, double out',
+        'In progress',
+        '',
+        '1. Ann: 321 left, average 180.0',
+        '2. Bo: 501 left, average –',
+      ],
+    )
+    assert.deepEqual(
+      await share({
+        cutThroat: true,
+        mode: 'cricket',
+        names: ['Ann', 'Bo'],
+        throws: [T20, T(20), MISS],
+      }),
+      [
+        'Darts Cut-throat Cricket',
+        'In progress',
+        '',
+        '1. Ann: 0 points, 1 of 7 closed, average 4.0',
+        '2. Bo: 20 points, 0 of 7 closed, average –',
+      ],
+    )
+    let half = await share({
+      mode: 'half',
+      names: ['Ann', 'Bo'],
+      throws: [...Array(53).fill(MISS), T(25)],
+    })
+    assert.equal(half[0], 'Darts Half-it')
+    assert.equal(half[1], 'Bo wins!')
+    assert.match(half[3], /^1\. Bo: \d+ points, average/u)
+  })
+  test('puts the winner first when points are level', async () => {
+    let lines = await share(cricketWin)
+    assert.equal(lines[1], 'Ann wins!')
+    assert.match(lines[3], /^1\. Ann: 0 points, 7 of 7 closed/u)
+    assert.match(lines[4], /^2\. Bo: 0 points, 0 of 7 closed/u)
+  })
+  test('falls back to copying, then to showing the text', async () => {
+    let navigator: Env['navigator'] = {}
+    let page = openGames([cricketWin], -1, { navigator })
+    function press() {
+      return page.press(page.savedButton(0, 'Share'))
+    }
+    let copied: string | undefined
+    navigator.clipboard = {
+      writeText: async (text) => {
+        copied = text
+      },
+    }
+    navigator.share = async () => {
+      throw Object.assign(new Error(), { name: 'AbortError' })
+    }
+    await press() // Closing the share menu does nothing else
+    assert.equal(copied, undefined)
+    assert.ok(!page.shows('shareBox'))
+    delete navigator.share
+    await press()
+    assert.match(String(copied), /Ann wins!/u)
+    assert.ok(page.shows('shareBox'))
+    assert.ok(!page.shows('shareText'))
+    delete navigator.clipboard
+    await press()
+    assert.ok(page.shows('shareText'))
+    assert.equal(page.get<HTMLTextAreaElement>('shareText').value, copied)
+    await page.click('shareClose')
+    assert.ok(!page.shows('shareBox'))
+  })
+})
+
+describe('Winner sound', () => {
+  let notes = 0 // Shared, because the app keeps the first audio player it makes.
+  function withSound() {
+    notes = 0
+    function node() {
+      return {
+        connect: (next: unknown) => next,
+        frequency: {},
+        gain: {
+          exponentialRampToValueAtTime() {},
+          linearRampToValueAtTime() {},
+          setValueAtTime() {},
+        },
+        start() {
+          notes++
+        },
+        stop() {},
+      }
+    }
+    let page = openPage({
+      AudioContext: class {
+        currentTime = 0
+        destination = {}
+        async resume() {}
+        createOscillator() {
+          return node()
+        }
+        createGain() {
+          return node()
+        }
+      },
+    })
+    function played() {
+      let was = notes
+      notes = 0
+      return was > 0
+    }
+    return { page, played }
+  }
+  async function closeCricket(page: Page) {
+    await page.hit('Treble 20', 'Treble 19', 'Treble 18')
+    await page.miss(3)
+    await page.hit('Treble 17', 'Treble 16', 'Treble 15')
+    await page.miss(3)
+    await page.hit('Bullseye, 50')
+  }
+  test('plays once, on the winning dart', async () => {
+    let { page, played } = withSound()
+    await page.start()
+    await page.hit('Treble 20', 'Treble 20', 'Treble 20')
+    await page.miss(3)
+    await page.hit('Treble 20', 'Treble 20')
+    assert.equal(played(), false)
+    await page.hit('Single 1')
+    assert.equal(played(), true)
+    await page.miss()
+    page = page.reload()
+    await page.click('newGame')
+    await page.press(page.savedButton(0, 'Open'))
+    assert.equal(played(), false) // Not after the win, on reload or when viewing
+    await page.click('newGame')
+    await page.start('half')
+    await page.miss(53)
+    assert.equal(played(), false)
+    await page.miss()
+    assert.equal(played(), true)
+    await page.click('newGame')
+    await page.start('cricket')
+    await closeCricket(page)
+    assert.equal(played(), false)
+    await page.hit('Outer bull, 25')
+    assert.equal(played(), true)
+  })
+  test('can be turned off, and turning it on plays a sample', async () => {
+    let { page, played } = withSound()
+    await page.start('cricket')
+    await page.click('sound')
+    assert.equal(played(), false)
+    assert.equal(page.text('sound'), 'Sound: off')
+    page = page.reload()
+    assert.equal(page.text('sound'), 'Sound: off')
+    await closeCricket(page)
+    await page.hit('Outer bull, 25')
+    assert.equal(page.text('nowName'), 'Player 1 wins!')
+    assert.equal(played(), false)
+    await page.click('sound')
+    assert.equal(played(), true)
+  })
+  test('a browser without audio still finishes the game', async () => {
+    let page = openPage()
+    await page.start('cricket')
+    await closeCricket(page)
+    await page.hit('Outer bull, 25')
+    assert.equal(page.text('nowName'), 'Player 1 wins!')
+  })
+})
