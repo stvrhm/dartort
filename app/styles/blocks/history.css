@@ -22,11 +22,8 @@
 
 #savedList li {
   padding-block: var(--spacing-s);
-  overflow-wrap: anywhere;
-}
-
-#savedList li + li {
   border-block-start: var(--line);
+  overflow-wrap: anywhere;
 }
 
 #savedList li:last-child {

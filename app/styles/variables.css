@@ -8,16 +8,30 @@
   --radius-large: 0.75rem;
 
   /* The smallest size that is easy to tap. */
-  --control-size: 2.75rem;
-  --control-size-large: 3.25rem;
-  --checkbox-size: 1.25rem;
+  --control-size: clamp(2.75rem, 2.6rem + 0.77vw, 3.25rem);
+  --control-size-large: 3.75rem;
+  --checkbox-size: 1.5rem;
 
-  /* Widths: the page, a column of forms or lists, two of those side by side, and the score column. */
-  --wrapper-max-width: 68.75rem;
-  --measure-column: 27.5rem;
-  --measure-columns: 56.5rem;
-  --measure-score: 21.25rem;
+  /* Widths: a form or notice on its own, and the least the score column needs beside the board. */
+  --measure-column: 64rem;
+  --measure-score: min(21.25rem, 48vw);
+
+  /* The board and the buttons below it fit the screen's height. */
+  --board-size: calc(100svh - 2 * var(--global-gutter) - var(--spacing-s) - var(--control-size));
+
+  /* The score is read from the throwing line: as big as its column and the screen's height allow. */
+  --score-size: clamp(var(--text-step-7), min(25cqi, 16svh), 14rem);
 
   /* Two lines of finish suggestions. */
-  --finish-size: 4.125rem;
+  --finish-size: calc(
+    2 * (1lh + 2 * var(--spacing-3xs) + 2 * var(--stroke-width)) + var(--spacing-2xs)
+  );
+}
+
+/* Upright, the score, the board and its buttons share the screen's height. */
+@media (orientation: portrait) {
+  :root {
+    --board-size: 60svh;
+    --score-size: clamp(var(--text-step-7), min(25cqi, 12svh), 14rem);
+  }
 }

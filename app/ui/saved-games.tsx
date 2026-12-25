@@ -3,7 +3,7 @@ import { dateText, joinText, modeName, resultText } from '../format.ts'
 import { stateOf } from '../rules.ts'
 import type { Game } from '../rules.ts'
 import type { Store } from '../store.ts'
-import { cluster, flow } from './cube/compositions.ts'
+import { cluster, flow, grid } from './cube/compositions.ts'
 
 export function SavedGames(
   handle: Handle<{ readonly store: Store; readonly share: (game: Game) => Promise<void> }>,
@@ -21,7 +21,11 @@ export function SavedGames(
     return (
       <section id="saved" class="card" mix={flow('var(--spacing-xs)')}>
         <h2>{texts.savedGames}</h2>
-        <ul id="savedList" role="list">
+        <ul
+          id="savedList"
+          role="list"
+          mix={grid({ gutter: 'var(--spacing-s)', minItemSize: 'min(18rem, 100%)' })}
+        >
           {store.games.toReversed().map((game) => {
             let s = stateOf(game)
             let mode = modeName(game, texts)
