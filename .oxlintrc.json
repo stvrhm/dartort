@@ -121,7 +121,7 @@
     },
     {
       // Tests keep their expected values literal, list whole scenarios, act step by step, and cast fixtures.
-      "files": ["**/*.test.{ts,tsx}", "test/**"],
+      "files": ["**/*.test{,.browser}.{ts,tsx}", "test/**"],
       "rules": {
         "complexity": "off",
         "max-lines": "off",

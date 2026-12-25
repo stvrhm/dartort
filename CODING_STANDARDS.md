@@ -40,4 +40,4 @@ People have games stored under the localStorage key `darts301`. Keep the key, ke
 
 - Tests sit beside their module (`rules.test.ts`); shared helpers are in `test/`.
 - Rules are tested directly. The page is tested by using it the way a player does, through `test/page.tsx`.
-- The page tests run on jsdom, which has no layout. Check visual changes in a browser.
+- Page tests are named `*.test.browser.tsx` and run in Chromium through Playwright. They load no app styles, so check visual changes in the running app.
