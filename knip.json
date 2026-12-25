@@ -1,0 +1,4 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["app/main.tsx", "{app,scripts}/**/*.test.{ts,tsx}", "scripts/server.ts", "scripts/oxlint-plugins/*.ts"]
+}

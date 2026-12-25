@@ -1,0 +1,24 @@
+/*
+  The stylesheet entry. Later layers win: compositions (components) sit above the blocks, so a
+  block can't cancel the space a composition sets; it tunes it through custom properties. rmx holds
+  the custom properties the composition helpers set.
+*/
+@layer reset, theme, base, blocks, rmx, components, utilities;
+
+@import './theme.css' layer(theme);
+@import './variables.css' layer(theme);
+@import './reset.css' layer(reset);
+@import './global-styles.css' layer(base);
+@import './blocks/setup.css' layer(blocks);
+@import './blocks/history.css' layer(blocks);
+@import './blocks/share-box.css' layer(blocks);
+@import './blocks/game.css' layer(blocks);
+@import './blocks/board.css' layer(blocks);
+@import './blocks/cricket.css' layer(blocks);
+/* Copied from cube-style-system v0.4.0 (github.com/stvrhm/cube-style-system). */
+@import './compositions/flow.css' layer(components);
+@import './compositions/cluster.css' layer(components);
+@import './compositions/grid.css' layer(components);
+@import './compositions/repel.css' layer(components);
+@import './compositions/switcher.css' layer(components);
+@import './compositions/wrapper.css' layer(components);

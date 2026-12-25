@@ -1,0 +1,35 @@
+{
+  "name": "dartort",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.5.1",
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "node scripts/build.ts",
+    "preview": "node scripts/preview.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_ENV=test remix test",
+    "lint": "oxlint --max-warnings=0 app scripts test",
+    "format": "oxfmt app scripts test index.html",
+    "format:check": "oxfmt --check app scripts test index.html",
+    "knip": "knip --dependencies --exports --files --cycles",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm knip && pnpm test"
+  },
+  "dependencies": {
+    "remix": "^3.5.0"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "^1.99.0",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "jsdom": "^29.1.1",
+    "knip": "^6.58.0",
+    "oxfmt": "^0.68.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=24.3.0"
+  }
+}

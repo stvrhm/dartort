@@ -1,0 +1,48 @@
+/* The dartboard. Lengths inside it are in the drawing's own units. */
+#board {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: min(100%, 82dvh);
+  margin-inline: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#board text {
+  fill: var(--color-text);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.seg {
+  cursor: pointer;
+  stroke: #b9bcbd;
+  stroke-width: 0.8;
+}
+
+.seg:hover {
+  filter: brightness(1.35);
+}
+
+.seg:focus {
+  outline: none;
+}
+
+.seg:focus-visible {
+  stroke: var(--color-focus);
+  stroke-width: 4;
+}
+
+/* Doesn't count right now. */
+.seg.off {
+  opacity: 0.3;
+}
+
+.over .seg {
+  pointer-events: none;
+  opacity: 0.5;
+}
