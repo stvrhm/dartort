@@ -79,6 +79,9 @@ export function openPage(options: Partial<Env> = {}) {
   let page = {
     act,
     checked: (id: string) => get<HTMLInputElement>(id).checked,
+    async chooseMode(mode: Mode) {
+      await press(get('mode').querySelector(`[value="${mode}"]`)!)
+    },
     click: (id: string) => press(get(id)),
     disabled: (id: string) => get<HTMLButtonElement>(id).disabled,
     env,
@@ -102,8 +105,8 @@ export function openPage(options: Partial<Env> = {}) {
         .join(''),
     players: () =>
       [...get('players').children].map((row) => ({
-        button: (name: string) =>
-          [...row.querySelectorAll('button')].find((b) => b.textContent === name)!,
+        button: (name: '↑' | '↓' | 'Remove') =>
+          row.querySelectorAll('button')[['↑', '↓', 'Remove'].indexOf(name)],
         input: row.querySelector('input')!,
       })),
     press,
@@ -133,7 +136,7 @@ export function openPage(options: Partial<Env> = {}) {
       return !!element && !element.closest('[hidden]')
     },
     async start(mode: Mode = '301') {
-      await page.select('mode', mode)
+      await page.chooseMode(mode)
       await press(get('setup').querySelector('.primary')!)
     },
     text: (id: string) => get(id).textContent,
