@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 446 114" width="1338" height="342" role="img" aria-labelledby="title">
+  <title id="title">Dartort</title>
+  <defs>
+    <path id="bowl" fill-rule="evenodd" d="M74 29V101H52V94C47 100 39 103 30 103C12 103 0 86 0 65S13 27 32 27C41 27 48 31 52 36V29ZM52 65A15 17 0 1 0 22 65A15 17 0 1 0 52 65Z"/>
+    <path id="r" d="M0 29H22V40C27 31 33 27 45 27V50C30 50 23 56 23 70V101H0Z"/>
+    <path id="t" d="M0 9H23V29H43V48H23V73Q23 82 33 82H43V101H27Q0 101 0 76Z"/>
+  </defs>
+  <g fill="#dcf7ff">
+    <use xlink:href="#bowl" x="2"/>
+    <path d="M54 3H76V32H54Z"/>
+    <use xlink:href="#bowl" x="82"/>
+    <use xlink:href="#r" x="164"/>
+    <use xlink:href="#t" x="214"/>
+    <circle cx="301" cy="65" r="28" fill="none" stroke="#dcf7ff" stroke-width="19"/>
+    <use xlink:href="#r" x="345"/>
+    <use xlink:href="#t" x="395"/>
+  </g>
+  <path stroke="#60d7ff" stroke-width="5" d="M301 18V51M301 79V112M260 65H287M315 65H342"/>
+  <circle cx="301" cy="65" r="9" fill="#ff423d"/>
+</svg>
