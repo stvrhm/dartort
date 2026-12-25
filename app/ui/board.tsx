@@ -84,7 +84,13 @@ export function Board(
         aria-label={texts.board}
         class={over ? 'over' : ''}
       >
-        <circle r={198} fill="#0b0d0f" />
+        {/* The number ring is a miss. It is for pointers only; keyboards and screen readers have the Miss button. */}
+        <circle
+          r={198}
+          fill="#0b0d0f"
+          class="ring"
+          mix={on<SVGElement, 'click'>('click', () => handle.props.hit(0, 1))}
+        />
         {WEDGES.map(({ n, x, y, segments }) => (
           <>
             {segments.map((s) => (
