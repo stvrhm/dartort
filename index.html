@@ -63,6 +63,8 @@
   .over .seg { pointer-events:none; opacity:.5; }
   svg text { fill:var(--text); font-size:17px; font-weight:700; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
   #controls { display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:440px; margin:12px auto 0; }
+  .listTop { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px; margin-bottom:8px; }
+  .listTop h2 { margin:0; }
   #scores { list-style:none; margin:0 0 12px; padding:0; }
   #scores li { display:grid; grid-template-columns:minmax(0,1fr) auto 5rem; align-items:baseline; gap:12px; padding:7px 12px; border-bottom:1px solid var(--line); }
   #scores li span:first-child { overflow-wrap:anywhere; min-width:0; }
@@ -83,6 +85,7 @@
     #game { grid-template-columns:minmax(0,1fr); }
     #now, #boardArea, #side { grid-column:1; grid-row:auto; }
     #nowScore { font-size:3rem; }
+    #game.over #boardArea { order:1; } /* finished: leaderboard before the board */
   }
 </style>
 </head>
@@ -134,6 +137,10 @@
       </div>
     </section>
     <section id="side">
+      <div class="listTop">
+        <h2 id="listTitle"></h2>
+        <button id="listToggle"></button>
+      </div>
       <ol id="scores"></ol>
       <table id="marks"></table>
       <p id="avgNote" class="hint"></p>
@@ -312,6 +319,7 @@ const $ = id => document.getElementById(id);
 let names = ['', ''];
 let games = []; // every saved game, oldest first: { mode, names, doubleOut, throws, started }
 let muted = false;
+let showRanking = false; // list players by rank instead of throwing order
 let game = null; // the open one, always an element of games
 const segs = []; // { el, n, m }
 
@@ -342,19 +350,28 @@ const modeName = g => ({ half: 'Half-it', cricket: g.cutThroat ? 'Cut-throat Cri
   || [g.mode === '501' ? '501' : '301', g.doubleIn && 'double in', g.doubleOut && 'double out'].filter(Boolean).join(', ');
 const dateText = g => g.started ? new Date(g.started).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
 
-function shareText(g) {
-  const s = stateOf(g);
-  const closed = i => CRICKET_NUMBERS.filter(n => s.marks[i][n] === 3).length;
+const closedCount = (s, i) => CRICKET_NUMBERS.filter(n => s.marks[i][n] === 3).length;
+
+// Players from best to worst as [{ i, rank }]; equal results share a rank.
+function ranking(g, s) {
+  const closed = i => s.marks ? closedCount(s, i) : 0;
   const won = i => !!s.winners && s.winners.includes(i);
   const lowWins = g.mode === 'cricket' ? g.cutThroat : g.mode !== 'half';
   const order = g.names.map((_, i) => i).sort((a, b) =>
-    won(b) - won(a) || (lowWins ? s.scores[a] - s.scores[b] : s.scores[b] - s.scores[a]) || (s.marks ? closed(b) - closed(a) : 0));
+    won(b) - won(a) || (lowWins ? s.scores[a] - s.scores[b] : s.scores[b] - s.scores[a]) || closed(b) - closed(a));
   let rank = 1;
-  const lines = order.map((i, pos) => {
+  return order.map((i, pos) => {
     const prev = order[pos - 1];
-    const tied = pos > 0 && won(i) === won(prev) && s.scores[i] === s.scores[prev] && (!s.marks || closed(i) === closed(prev));
+    const tied = pos > 0 && won(i) === won(prev) && s.scores[i] === s.scores[prev] && closed(i) === closed(prev);
     if (!tied) rank = pos + 1;
-    const score = s.marks ? `${s.scores[i]} points, ${closed(i)} of 7 closed`
+    return { i, rank };
+  });
+}
+
+function shareText(g) {
+  const s = stateOf(g);
+  const lines = ranking(g, s).map(({ i, rank }) => {
+    const score = s.marks ? `${s.scores[i]} points, ${closedCount(s, i)} of 7 closed`
       : g.mode === 'half' ? `${s.scores[i]} points` : `${s.scores[i]} left`;
     return `${rank}. ${g.names[i]}: ${score}, average ${averageText(s, i)}`;
   });
@@ -514,7 +531,11 @@ function render() {
     : s.last ? `${game.names[s.last.player]}: ${s.last.bust ? 'bust, score reset' : s.last.halved ? 'no hits, score halved'
       : s.marks ? `${s.last.hits} ${s.last.hits === 1 ? 'mark' : 'marks'}, ${game.cutThroat ? 'gave away ' : ''}${s.last.total} points` : 'scored ' + s.last.total}`
     : 'Click the board where the dart landed.';
-  $('scores').replaceChildren(...game.names.map((name, i) => {
+  $('game').classList.toggle('over', over);
+  $('listTitle').textContent = over || showRanking ? 'Leaderboard' : 'Throwing order';
+  $('listToggle').textContent = showRanking ? 'Show throwing order' : 'Show leaderboard';
+  $('listToggle').hidden = over;
+  $('scores').replaceChildren(...listRows(s).map(({ i, name }) => {
     const li = document.createElement('li');
     if (over ? s.winners.includes(i) : i === s.player) { li.className = 'active'; li.setAttribute('aria-current', 'true'); }
     const a = document.createElement('span'), b = document.createElement('span');
@@ -532,6 +553,11 @@ function render() {
   $('rematch').textContent = over ? 'Play again' : 'Restart';
 }
 
+// Players as listed on screen; a finished game always shows the leaderboard.
+const listRows = s => s.winners || showRanking
+  ? ranking(game, s).map(({ i, rank }) => ({ i, name: `${rank}. ${game.names[i]}` }))
+  : game.names.map((name, i) => ({ i, name }));
+
 function renderMarks(s) {
   const make = (tag, text, attrs = {}) => {
     const el = document.createElement(tag);
@@ -542,7 +568,7 @@ function renderMarks(s) {
   const head = document.createElement('thead'), body = document.createElement('tbody'), headRow = document.createElement('tr');
   headRow.append(...['Player', ...CRICKET_NUMBERS.map(n => n === 25 ? 'Bull' : n), 'Pts'].map(x => make('th', x, { scope: 'col' })));
   head.append(headRow);
-  body.append(...game.names.map((name, i) => {
+  body.append(...listRows(s).map(({ i, name }) => {
     const row = document.createElement('tr');
     if (s.winners ? s.winners.includes(i) : i === s.player) { row.className = 'active'; row.setAttribute('aria-current', 'true'); }
     const player = make('th', name, { scope: 'row' });
@@ -648,6 +674,7 @@ $('setup').onsubmit = e => {
 };
 $('miss').onclick = () => hit(0, 1);
 $('undo').onclick = () => { game.throws.pop(); save(); render(); };
+$('listToggle').onclick = () => { showRanking = !showRanking; render(); };
 $('sound').onclick = () => {
   muted = !muted;
   save(); render();
