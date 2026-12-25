@@ -26,7 +26,7 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
             <img src="/logos/fadenkreuz/wordmark.svg" width="137" height="35" alt="Dartort" />
           </a>
         </h1>
-        <div class="links" mix={cluster('var(--spacing-3xs)')}>
+        <div mix={cluster('var(--spacing-s)')}>
           <nav mix={cluster('var(--spacing-3xs)')}>
             <a id="linkNew" href={HREFS.new} aria-current={page === 'new' ? 'page' : undefined}>
               {texts.newGame}
