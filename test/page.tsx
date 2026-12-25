@@ -8,6 +8,8 @@ export interface Env {
   /** What the browser has stored; tests may change these fields at any time. */
   storage: Record<string, string>
   storageFull?: boolean
+  /** The browser's languages, most preferred first. */
+  languages?: string[]
   confirm: () => boolean
   navigator: {
     share?: (data: { text: string }) => Promise<void>
@@ -41,7 +43,11 @@ export function openPage(options: Partial<Env> = {}) {
     },
   } as Storage
 
-  let { container, act: flush, cleanup } = render(<App storage={storage} />)
+  let {
+    container,
+    act: flush,
+    cleanup,
+  } = render(<App storage={storage} languages={env.languages ?? ['en']} />)
   // Each action gets its own turn of the event loop, as real ones do; Remix takes many updates in one turn for an endless loop.
   async function act(action: () => unknown) {
     await flush(action)

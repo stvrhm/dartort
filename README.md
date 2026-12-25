@@ -3,6 +3,7 @@
 Darts scorer for up to 10 players. Click the board to enter each dart.
 
 - Games: 301, 501 (optional double in and double out), Half-it, Cricket (optional cut-throat)
+- In German and English: starts in the browser's language, with a switch on the start page
 - Undo, finish suggestions, averages, leaderboards, saved games and sharing results
 
 Games are stored in the browser's localStorage, so they stay on that device and that address.

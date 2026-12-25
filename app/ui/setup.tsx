@@ -3,6 +3,7 @@ import type { Handle } from 'remix/component'
 import type { Mode } from '../rules.ts'
 import { MAX_PLAYERS } from '../store.ts'
 import type { Settings, Store } from '../store.ts'
+import type { Language } from '../texts.ts'
 import { cluster, flow } from './cube/compositions.ts'
 
 const MODES: readonly { readonly value: Mode; readonly label: string }[] = [
@@ -12,18 +13,11 @@ const MODES: readonly { readonly value: Mode; readonly label: string }[] = [
   { label: 'Cricket', value: 'cricket' },
 ]
 
-const RULES = {
-  cricket:
-    'Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits score points until every other player has closed that number too. Close everything with at least as many points as everyone else to win.',
-  cutThroat:
-    "Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits give points to every opponent who hasn't closed that number. Close everything with no more points than anyone else to win.",
-  half: 'Everyone starts with 40. Each round has a target: 15, 16, any double, 17, 18, any treble, 19, 20, bull. Hits add their points. Miss with all three darts and your score is halved. Highest score wins.',
-}
-
 export function Setup(handle: Handle<{ readonly store: Store }>) {
   let { store } = handle.props
   return () => {
-    let { mode, cutThroat } = store.settings
+    let { settings, texts } = store
+    let { mode, cutThroat } = settings
     return (
       <form
         id="setup"
@@ -35,6 +29,7 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
           }),
         ]}
       >
+        <LanguageSwitch store={store} />
         <h1 mix={cluster('var(--spacing-s)')}>
           <img class="logo" src="/logos/fadenkreuz/icon.svg" width="56" height="56" alt="" />
           <img
@@ -46,7 +41,7 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
           />
         </h1>
         <label class="field">
-          Game
+          {texts.game}
           <select
             id="mode"
             value={mode}
@@ -65,33 +60,21 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
         <div id="options" mix={flow('var(--spacing-xs)')}>
           {(mode === '301' || mode === '501') && (
             <>
-              <Option
-                store={store}
-                name="doubleIn"
-                label="Double in (scoring starts with a double or bullseye)"
-              />
-              <Option
-                store={store}
-                name="doubleOut"
-                label="Double out (finish on a double or bullseye)"
-              />
+              <Option store={store} name="doubleIn" label={texts.doubleInOption} />
+              <Option store={store} name="doubleOut" label={texts.doubleOutOption} />
             </>
           )}
           {mode === 'cricket' && (
-            <Option
-              store={store}
-              name="cutThroat"
-              label="Cut-throat (extra hits give points to opponents, lowest score wins)"
-            />
+            <Option store={store} name="cutThroat" label={texts.cutThroatOption} />
           )}
           {mode === 'half' && (
             <p id="rules" class="hint">
-              {RULES.half}
+              {texts.rulesHalf}
             </p>
           )}
           {mode === 'cricket' && (
             <p id="rules" class="hint">
-              {cutThroat ? RULES.cutThroat : RULES.cricket}
+              {cutThroat ? texts.rulesCutThroat : texts.rulesCricket}
             </p>
           )}
         </div>
@@ -99,10 +82,40 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
         <div>
           <Players store={store} />
         </div>
-        <button class="primary">Start game</button>
+        <button class="primary">{texts.start}</button>
       </form>
     )
   }
+}
+
+/** Each language is named in itself, so it can be found from the wrong one. */
+const LANGUAGES: readonly { readonly value: Language; readonly label: string }[] = [
+  { label: 'Deutsch', value: 'de' },
+  { label: 'English', value: 'en' },
+]
+
+function LanguageSwitch(handle: Handle<{ readonly store: Store }>) {
+  let { store } = handle.props
+  return () => (
+    <div
+      id="language"
+      role="group"
+      aria-label={store.texts.language}
+      mix={cluster('var(--spacing-xs)')}
+    >
+      {LANGUAGES.map(({ value, label }) => (
+        <button
+          key={value}
+          type="button"
+          lang={value}
+          aria-pressed={store.language === value ? 'true' : 'false'}
+          mix={on('click', () => store.setLanguage(value))}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 function Option(
@@ -147,12 +160,12 @@ function Players(handle: Handle<{ readonly store: Store }>) {
   }
 
   return () => {
-    let { players } = store
+    let { players, texts } = store
     let full = players.length >= MAX_PLAYERS
     return (
       <section mix={flow('var(--spacing-xs)')}>
-        <h2>Players</h2>
-        <p class="hint">Players throw in this order. Use the arrows to change it.</p>
+        <h2>{texts.players}</h2>
+        <p class="hint">{texts.playersHint}</p>
         <div
           id="players"
           mix={[
@@ -164,21 +177,21 @@ function Players(handle: Handle<{ readonly store: Store }>) {
         >
           {players.map((player, i) => {
             let name = player.name.trim()
-            let who = name === '' ? `player ${i + 1}` : name
+            let who = name === '' ? texts.playerWithoutName(i + 1) : name
             return (
               <div key={player.id} class="player">
                 <input
                   defaultValue={player.name}
                   maxLength={20}
-                  placeholder={`Player ${i + 1}`}
+                  placeholder={texts.player(i + 1)}
                   autoComplete="off"
-                  aria-label={`Player ${i + 1} name`}
+                  aria-label={texts.playerField(i + 1)}
                   mix={on('input', (e) => store.rename(player, e.currentTarget.value))}
                 />
                 <button
                   type="button"
                   class="move"
-                  aria-label={`Move ${who} earlier`}
+                  aria-label={texts.moveEarlier(who)}
                   disabled={i === 0}
                   mix={on('click', () => move(i, -1))}
                 >
@@ -187,7 +200,7 @@ function Players(handle: Handle<{ readonly store: Store }>) {
                 <button
                   type="button"
                   class="move"
-                  aria-label={`Move ${who} later`}
+                  aria-label={texts.moveLater(who)}
                   disabled={i === players.length - 1}
                   mix={on('click', () => move(i, 1))}
                 >
@@ -195,11 +208,11 @@ function Players(handle: Handle<{ readonly store: Store }>) {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Remove player ${i + 1}`}
+                  aria-label={texts.removePlayer(i + 1)}
                   disabled={players.length === 1}
                   mix={on('click', () => store.removePlayer(player))}
                 >
-                  Remove
+                  {texts.remove}
                 </button>
               </div>
             )
@@ -207,7 +220,7 @@ function Players(handle: Handle<{ readonly store: Store }>) {
         </div>
         <div mix={cluster('var(--spacing-xs)')}>
           <button type="button" id="add" disabled={full} mix={on('click', add)}>
-            {full ? 'Maximum 10 players' : 'Add player'}
+            {full ? texts.playersFull(MAX_PLAYERS) : texts.add}
           </button>
           <button
             type="button"
@@ -215,7 +228,7 @@ function Players(handle: Handle<{ readonly store: Store }>) {
             disabled={players.length < 2}
             mix={on('click', () => store.shuffle())}
           >
-            Shuffle order
+            {texts.shuffle}
           </button>
         </div>
       </section>
