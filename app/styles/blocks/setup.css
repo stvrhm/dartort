@@ -45,7 +45,31 @@
   flex: none;
   inline-size: var(--checkbox-size);
   block-size: var(--checkbox-size);
-  accent-color: var(--color-accent);
+  accent-color: var(--color-solid);
+}
+
+/* Browsers draw an empty checkbox grey. With forced colors, theirs is the one that works. */
+@media (forced-colors: none) {
+  .check input {
+    appearance: none;
+    margin: 0;
+    border: var(--control-line);
+    border-radius: var(--radius-small);
+    background: var(--color-panel);
+  }
+
+  .check input:checked {
+    border-color: var(--color-accent);
+    background: var(--color-solid);
+  }
+
+  .check input:checked::before {
+    content: '';
+    display: block;
+    block-size: 100%;
+    background: var(--color-on-solid);
+    clip-path: polygon(16% 50%, 27% 39%, 42% 54%, 73% 22%, 84% 33%, 42% 76%);
+  }
 }
 
 /* Bespoke: the name takes whatever the buttons leave, and the row never wraps. */

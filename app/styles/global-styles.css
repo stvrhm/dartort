@@ -23,7 +23,7 @@ h2 {
 :is(button, input:not([type='checkbox']), select, textarea) {
   min-block-size: var(--control-size);
   padding: var(--spacing-xs) var(--spacing-s);
-  border: var(--line);
+  border: var(--control-line);
   border-radius: var(--radius);
   background: var(--color-panel);
 }
@@ -34,7 +34,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--color-muted);
+  border-color: var(--color-accent);
 }
 
 button:disabled {
@@ -43,10 +43,20 @@ button:disabled {
 }
 
 button.primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-on-solid);
   font-weight: var(--font-weight-bold);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--color-solid-hover);
+  border-color: var(--color-solid-hover);
+}
+
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 :focus-visible {
@@ -80,10 +90,18 @@ thead th {
   font-variant-numeric: tabular-nums;
 }
 
+[role='alert'] {
+  padding: var(--spacing-s) var(--spacing-m);
+  border: var(--stroke-width) solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-weight: var(--font-weight-bold);
+}
+
 /* The player whose turn it is, or who won. */
 .active {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-solid);
+  color: var(--color-on-solid);
 }
 
 .active .avg {
