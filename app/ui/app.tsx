@@ -58,7 +58,7 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
 
   return () => (
     <div mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
-      {/* Only hidden during a game, so the leaderboard keeps its chosen filter. */}
+      {/* Only hidden during a game, so the leaderboard keeps its chosen filter; without games it has nothing to work out. */}
       <div
         id="home"
         hidden={store.game !== null}
@@ -70,8 +70,8 @@ export function App(handle: Handle<{ readonly storage: Storage }>) {
           hidden={store.games.length === 0}
           mix={grid({ gutter: 'var(--spacing-xl)', minItemSize: '100%' })}
         >
-          <AllTime games={store.games} />
-          {store.games.length > 0 && <SavedGames store={store} share={share} />}
+          <AllTime games={store.game ? [] : store.games} />
+          {!store.game && store.games.length > 0 && <SavedGames store={store} share={share} />}
         </div>
       </div>
       <ShareBox shared={shared} close={closeShareBox} />

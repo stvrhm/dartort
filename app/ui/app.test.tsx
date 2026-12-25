@@ -379,10 +379,13 @@ describe('Leaderboards', () => {
     assert.equal(page.text('allTimeNote'), 'No finished games of this type yet.')
     await filter('all')
     assert.equal(rows().length, 3)
+    await filter('x01')
     await page.press(page.savedButton(0, 'Open'))
     assert.ok(!page.shows('allTime'))
     await page.click('newGame')
     assert.ok(page.shows('allTime'))
+    assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, 'x01') // Kept during the game
+    assert.equal(rows()[0], '1. Anna|1|1|100%|150.5')
     assert.ok(!openPage().shows('allTime'))
   })
 })
