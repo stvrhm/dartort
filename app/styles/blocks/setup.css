@@ -1,12 +1,15 @@
 /* The start page: the setup form, beside the leaderboard and saved games where there is room. */
 #home {
   inline-size: 100%;
-  max-inline-size: var(--measure-columns);
-  margin-inline: auto;
 }
 
+/* Long names and the player rows must not push the page wider than the screen. */
 :is(#setup, #history) {
-  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* On its own, the form stays narrow enough to scan. */
+#setup:has(+ #history[hidden]) {
   max-inline-size: var(--measure-column);
   margin-inline: auto;
 }
@@ -15,6 +18,11 @@
   --cluster-horizontal-alignment: center;
 
   padding-block: var(--spacing-xs);
+}
+
+#setup .primary {
+  inline-size: 100%;
+  font-size: var(--text-step-2);
 }
 
 .logo {
