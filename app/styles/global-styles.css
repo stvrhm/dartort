@@ -7,17 +7,17 @@ body {
   min-block-size: 100dvh;
   background: var(--color-ground);
   color: var(--color-text);
-  font-family: var(--font-base);
-  font-size: var(--text-step-0);
+  font-family: var(--font-text);
+  font-size: var(--text-step-1);
   line-height: var(--leading-standard);
 }
 
 #app {
-  padding-block: var(--global-gutter);
+  padding: var(--global-gutter);
 }
 
 h2 {
-  font-size: var(--text-step-1);
+  font-size: var(--text-step-2);
   line-height: var(--leading-fine);
 }
 
@@ -28,6 +28,7 @@ h2 {
   border: var(--control-line);
   border-radius: var(--radius);
   background-color: var(--color-ground);
+  line-height: var(--leading-fine);
 }
 
 /* The browser's own arrow sticks to the edge, so it is drawn here. */
@@ -112,12 +113,12 @@ table {
 
 thead th {
   color: var(--color-muted);
-  font-size: var(--text-step--2);
+  font-size: var(--text-step-0);
 }
 
 .hint {
   color: var(--color-muted);
-  font-size: var(--text-step--1);
+  font-size: var(--text-step-0);
 }
 
 /* A group of things that belong together, on its own surface. */
@@ -140,7 +141,7 @@ thead th {
 
 .avg {
   color: var(--color-muted);
-  font-size: var(--text-step--2);
+  font-size: var(--text-step-0);
   font-weight: var(--font-weight-regular);
   font-variant-numeric: tabular-nums;
 }
