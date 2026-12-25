@@ -3,6 +3,8 @@ import { TypedEventTarget } from 'remix/component'
 import { playFanfare } from './fanfare.ts'
 import { stateOf } from './rules.ts'
 import type { Dart, Game, Mode } from './rules.ts'
+import { TEXTS, detectLanguage, isLanguage } from './texts.ts'
+import type { Language } from './texts.ts'
 
 export const MAX_PLAYERS = 10
 const KEY = 'darts301' // Also used by the version before Remix, so older saved games keep working
@@ -22,6 +24,8 @@ export interface Player {
 interface Saved extends Partial<Settings> {
   readonly names: readonly string[]
   readonly muted?: boolean
+  /** Missing until the player chooses one; the browser's language is used then. */
+  readonly language?: Language
   readonly games?: readonly Game[]
   /** The index of the open game, -1 for none. */
   readonly current?: number
@@ -41,19 +45,25 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   /** The open game, always an element of `games`. */
   game: Game | null = null
   muted = false
+  language: Language
   /** List players by rank instead of throwing order. */
   showRanking = false
   saveFailed = false
   #storage: Storage
   #nextId = 0
+  #languageChosen = false
 
-  constructor(storage: Storage) {
+  constructor(storage: Storage, browserLanguages: readonly string[]) {
     super()
     this.#storage = storage
     this.players = [this.#player(''), this.#player('')]
+    this.language = detectLanguage(browserLanguages)
     this.#load()
   }
 
+  get texts() {
+    return TEXTS[this.language]
+  }
   #player(name: string): Player {
     return { id: this.#nextId++, name }
   }
@@ -72,6 +82,10 @@ export class Store extends TypedEventTarget<{ change: Event }> {
       return
     }
     this.muted = data.muted === true
+    if (isLanguage(data.language)) {
+      this.language = data.language
+      this.#languageChosen = true
+    }
     this.players = data.names.map((name) => this.#player(name))
     this.settings = {
       cutThroat: data.cutThroat === true,
@@ -96,6 +110,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
           ...this.settings,
           current: this.game ? this.games.indexOf(this.game) : -1,
           games: this.games,
+          language: this.#languageChosen ? this.language : undefined,
           muted: this.muted,
           names: this.players.map((p) => p.name),
         } satisfies Saved),
@@ -111,6 +126,12 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   set(settings: Partial<Settings>) {
     this.settings = { ...this.settings, ...settings }
     this.#changed()
+  }
+  /** Saved right away, so the choice also holds without starting a game. */
+  setLanguage(language: Language) {
+    this.language = language
+    this.#languageChosen = true
+    this.#save()
   }
   rename(player: Player, name: string) {
     this.players = this.players.map((p) => (p === player ? { id: p.id, name } : p))
@@ -147,7 +168,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   start() {
     this.#begin(
       this.settings,
-      this.players.map((p, i) => (p.name.trim() === '' ? `Player ${i + 1}` : p.name.trim())),
+      this.players.map((p, i) => (p.name.trim() === '' ? this.texts.player(i + 1) : p.name.trim())),
     )
   }
   #begin({ mode, doubleIn, doubleOut, cutThroat }: Partial<Settings>, names: readonly string[]) {
