@@ -16,10 +16,13 @@
   /* Colors */
   --color-ground: #14181c;
   --color-panel: #20262c;
+  --color-raised: #2c343c;
+  --color-raised-hover: #38424c;
   --color-line: #38414a;
   --color-text: #f2efe6;
   --color-muted: #a9b1b8;
   --color-accent: #f3c64b;
+  --color-accent-hover: #ffd76a;
   --color-on-accent: #1b1700;
   --color-focus: #6fb7ff;
 

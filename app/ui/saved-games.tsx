@@ -17,7 +17,7 @@ export function SavedGames(
   }
 
   return () => (
-    <section id="saved" mix={flow('var(--spacing-xs)')}>
+    <section id="saved" class="card" mix={flow('var(--spacing-xs)')}>
       <h2>Saved games</h2>
       <ul id="savedList" role="list">
         {store.games.toReversed().map((game) => {
@@ -29,9 +29,11 @@ export function SavedGames(
           let open = s.winners ? 'View' : 'Resume'
           return (
             <li key={game} mix={flow('var(--spacing-3xs)')}>
-              <p class="title">{`${mode}: ${names}`}</p>
+              <p>
+                <strong>{mode}:</strong> {names}
+              </p>
               <p class="hint">{joinText([resultText(game, s), date], ' · ')}</p>
-              <div mix={cluster('var(--spacing-xs)')}>
+              <div mix={cluster('var(--spacing-3xs)')}>
                 <button
                   type="button"
                   aria-label={`${open} ${about}`}
@@ -41,6 +43,7 @@ export function SavedGames(
                 </button>
                 <button
                   type="button"
+                  class="quiet"
                   aria-label={`Share ${about}`}
                   mix={on('click', () => share(game))}
                 >
@@ -48,6 +51,7 @@ export function SavedGames(
                 </button>
                 <button
                   type="button"
+                  class="quiet"
                   aria-label={`Delete ${about}`}
                   mix={on('click', () => remove(game))}
                 >
