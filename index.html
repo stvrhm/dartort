@@ -35,7 +35,9 @@
   .hint { margin:0 0 12px; }
   .check { display:flex; align-items:center; gap:10px; min-height:44px; margin:8px 0; }
   .check input { width:20px; height:20px; accent-color:var(--accent); }
-  .field { display:grid; gap:6px; margin-bottom:16px; }
+  .field { display:grid; gap:6px; margin-bottom:8px; }
+  #options { margin-bottom:24px; }
+  #setup .primary { margin-top:20px; }
   select { font:inherit; color:inherit; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
   .hint { color:var(--dim); }
   #target { margin:8px 0 0; font-size:1.2rem; font-weight:700; }
@@ -104,18 +106,21 @@
     <label class="field">Game
       <select id="mode"><option value="301">301</option><option value="501">501</option><option value="half">Half-it</option><option value="cricket">Cricket</option></select>
     </label>
+    <div id="options">
+      <label class="check" id="doubleInRow"><input type="checkbox" id="doubleIn"> Double in (scoring starts with a double or bullseye)</label>
+      <label class="check" id="doubleOutRow"><input type="checkbox" id="doubleOut"> Double out (finish on a double or bullseye)</label>
+      <label class="check" id="cutThroatRow" hidden><input type="checkbox" id="cutThroat"> Cut-throat (extra hits give points to opponents, lowest score wins)</label>
+      <p id="halfRules" class="hint" hidden>Everyone starts with 40. Each round has a target: 15, 16, any double, 17, 18, any treble, 19, 20, bull. Hits add their points. Miss with all three darts and your score is halved. Highest score wins.</p>
+      <p id="cricketRules" class="hint" hidden>Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits score points until every other player has closed that number too. Close everything with at least as many points as everyone else to win.</p>
+      <p id="cutThroatRules" class="hint" hidden>Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits give points to every opponent who hasn't closed that number. Close everything with no more points than anyone else to win.</p>
+    </div>
+    <h2>Players</h2>
     <p class="hint">Players throw in this order. Use the arrows to change it.</p>
     <div id="players"></div>
     <div class="row">
       <button type="button" id="add">Add player</button>
       <button type="button" id="shuffle">Shuffle order</button>
     </div>
-    <label class="check" id="doubleInRow"><input type="checkbox" id="doubleIn"> Double in (scoring starts with a double or bullseye)</label>
-    <label class="check" id="doubleOutRow"><input type="checkbox" id="doubleOut"> Double out (finish on a double or bullseye)</label>
-    <label class="check" id="cutThroatRow" hidden><input type="checkbox" id="cutThroat"> Cut-throat (extra hits give points to opponents, lowest score wins)</label>
-    <p id="halfRules" class="hint" hidden>Everyone starts with 40. Each round has a target: 15, 16, any double, 17, 18, any treble, 19, 20, bull. Hits add their points. Miss with all three darts and your score is halved. Highest score wins.</p>
-    <p id="cricketRules" class="hint" hidden>Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits score points until every other player has closed that number too. Close everything with at least as many points as everyone else to win.</p>
-    <p id="cutThroatRules" class="hint" hidden>Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits give points to every opponent who hasn't closed that number. Close everything with no more points than anyone else to win.</p>
     <button class="primary">Start game</button>
   </form>
   <section id="saved" hidden>
