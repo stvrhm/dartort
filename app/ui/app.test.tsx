@@ -21,12 +21,12 @@ describe('Setup', () => {
       return ['doubleIn', 'doubleOut', 'cutThroat', 'rules'].filter(page.shows)
     }
     assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
-    await page.select('mode', '501')
+    await page.chooseMode('501')
     assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
-    await page.select('mode', 'half')
+    await page.chooseMode('half')
     assert.deepEqual(visible(), ['rules'])
     assert.ok(page.text('rules').startsWith('Everyone starts with 40.'))
-    await page.select('mode', 'cricket')
+    await page.chooseMode('cricket')
     assert.deepEqual(visible(), ['cutThroat', 'rules'])
     assert.ok(page.text('rules').includes('Extra hits score points'))
     await page.click('cutThroat')
@@ -82,6 +82,74 @@ describe('Setup', () => {
     await page.press(page.players()[0].button('Remove'))
     assert.equal(page.names().length, 1)
     assert.ok(page.disabled('shuffle'))
+  })
+})
+
+describe('Language', () => {
+  test('follows the browser, and is English when the app lacks its languages', () => {
+    for (let [languages, expected] of [
+      [['de-AT', 'en'], 'de'],
+      [['fr-FR', 'de'], 'de'],
+      [['en-GB', 'de'], 'en'],
+      [['fr'], 'en'],
+      [[], 'en'],
+    ] as const) {
+      openPage({ languages: [...languages] })
+      assert.equal(document.documentElement.lang, expected)
+    }
+  })
+  test('a chosen language is kept, an automatic one is not', async () => {
+    let page = openPage({ languages: ['de'] })
+    await page.start()
+    await page.hit('Triple 20')
+    await page.click('newGame')
+    page.env.languages = ['en']
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'en')
+
+    await page.rename(0, 'Ann')
+    await page.press(page.get('language').querySelector('[lang="de"]')!)
+    assert.equal(document.documentElement.lang, 'de')
+    assert.ok(document.title.includes('Darts-Zähler'))
+    assert.equal(page.players()[0].input.value, 'Ann')
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'de')
+    assert.equal(
+      page.get('language').querySelector('[aria-pressed="true"]')!.textContent,
+      'Deutsch',
+    )
+    assert.equal(page.saved().games.length, 1)
+  })
+  test('an unknown saved language falls back to the browser', () => {
+    openPage({
+      languages: ['de'],
+      storage: { darts301: JSON.stringify({ language: 'xx', names: ['A', 'B'] }) },
+    })
+    assert.equal(document.documentElement.lang, 'de')
+  })
+  test('games and shared results are in German too', async () => {
+    let shared = ''
+    let page = openPage({
+      languages: ['de'],
+      navigator: {
+        share: async ({ text }) => {
+          shared = text
+        },
+      },
+    })
+    await page.start()
+    await page.hit('Triple 20', 'Double 5')
+    await page.miss()
+    assert.equal(page.text('msg'), 'Spieler 1: 70 Punkte')
+    assert.deepEqual(page.texts(page.get('scores').children[0]), ['Spieler 1', '231', 'Ø 70,0'])
+    assert.equal(page.text('avgNote'), 'Ø = Punkte pro drei Darts')
+    await page.click('share')
+    assert.deepEqual(shared.split('\n').slice(1), [
+      'Läuft noch',
+      '',
+      '1. Spieler 1: 231 übrig, Durchschnitt 70,0',
+      '2. Spieler 2: 301 übrig, Durchschnitt –',
+    ])
   })
 })
 
@@ -229,7 +297,7 @@ describe('Cricket page', () => {
   })
   test('cut-throat is remembered and named', async () => {
     let page = openPage()
-    await page.select('mode', 'cricket')
+    await page.chooseMode('cricket')
     await page.click('cutThroat')
     await page.start('cricket')
     await page.hit('Treble 20', 'Single 20', 'Single 5')
