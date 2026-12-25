@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Darts</title>
+<title>Dartort</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="logos/fadenkreuz/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="logos/fadenkreuz/icon.png">
 <style>
   :root { color-scheme: dark; --bg:#14181c; --panel:#20262c; --line:#38414a; --text:#f2efe6; --dim:#a9b1b8; --accent:#f3c64b; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin:0; min-height:100dvh; background:var(--bg); color:var(--text); font:16px/1.4 system-ui,sans-serif; }
   main { max-width:1100px; margin:auto; padding:16px; }
-  h1 { margin:0 0 16px; font-size:1.6rem; }
+  h1 { display:flex; align-items:center; justify-content:center; gap:12px; margin:8px 0 24px; }
+  .logo { border-radius:23%; }
+  .wordmark { max-width:65%; height:auto; }
   button, input { font:inherit; color:inherit; }
   button { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:8px; background:var(--panel); cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--dim); }
@@ -107,7 +112,10 @@
 <body>
 <main>
   <form id="setup">
-    <h1>Darts</h1>
+    <h1>
+      <img class="logo" src="logos/fadenkreuz/icon.svg" width="56" height="56" alt="">
+      <img class="wordmark" src="logos/fadenkreuz/wordmark.svg" width="176" height="45" alt="Dartort">
+    </h1>
     <label class="field">Game
       <select id="mode"><option value="301">301</option><option value="501">501</option><option value="half">Half-it</option><option value="cricket">Cricket</option></select>
     </label>

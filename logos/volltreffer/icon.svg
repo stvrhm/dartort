@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Dartort — Volltreffer</title>
+  <rect width="512" height="512" fill="#f3c64b"/>
+  <g fill="#14181c">
+    <path fill-rule="evenodd" d="M114 96H260C364 96 426 154 426 244C426 355 345 422 237 422H68Z
+      M204 182L182 336H237C287 336 324 302 324 250C324 208 298 182 257 182Z"/>
+    <g transform="translate(225 286) rotate(-45)">
+      <path fill="#f3c64b" d="M0 0L60-39H140L211-91H311V91H211L140 39H60Z"/>
+      <path d="M0 0L62-7L78-19H135L154-10H227V10H154L135 19H78L62 7Z"/>
+      <path stroke="#f3c64b" stroke-width="6" d="M96-21V21M115-21V21"/>
+      <path d="M167 0L222-51H287L275 0L287 51H222Z"/>
+      <path fill="#f3c64b" d="M196 0L280-6V6Z"/>
+    </g>
+  </g>
+</svg>
