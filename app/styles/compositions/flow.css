@@ -1,0 +1,14 @@
+/*
+FLOW COMPOSITION
+Like the Every Layout stack: https://every-layout.dev/layouts/stack/
+Info about this implementation: https://piccalil.li/quick-tip/flow-utility/
+
+CUSTOM PROPERTIES AND CONFIGURATION
+--flow-space (1em): The vertical space between flow children.
+Semantic default tied to the text, not the gutter chain: flow
+deliberately keeps its own variable and 1em fallback instead of
+--gutter/--global-gutter.
+*/
+.flow > * + * {
+  margin-block-start: var(--flow-space, 1em);
+}

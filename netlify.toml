@@ -1,3 +1,5 @@
-# Static site: no build step, serve the repository root.
+# Static site: scripts/build.ts builds it into dist. Netlify takes the Node version from .nvmrc, and installs with
+# pnpm because of pnpm-lock.yaml.
 [build]
-  publish = "."
+  command = "pnpm run build"
+  publish = "dist"

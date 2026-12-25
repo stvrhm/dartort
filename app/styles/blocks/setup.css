@@ -1,0 +1,50 @@
+/* The start page: the setup form, beside the leaderboard and saved games where there is room. */
+#home {
+  max-inline-size: var(--measure-columns);
+  margin-inline: auto;
+}
+
+:is(#setup, #history) {
+  inline-size: 100%;
+  max-inline-size: var(--measure-column);
+  margin-inline: auto;
+}
+
+.field {
+  --flow-space: var(--spacing-m);
+
+  display: grid;
+  gap: var(--spacing-2xs);
+}
+
+/* Bespoke: a long label must wrap beside its checkbox, not drop below it. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  min-block-size: var(--control-size);
+}
+
+.check input {
+  flex: none;
+  inline-size: var(--checkbox-size);
+  block-size: var(--checkbox-size);
+  accent-color: var(--color-accent);
+}
+
+/* Bespoke: the name takes whatever the buttons leave, and the row never wraps. */
+.player {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.player input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.player .move {
+  flex: none;
+  inline-size: var(--control-size);
+  padding: 0;
+}
