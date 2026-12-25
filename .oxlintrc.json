@@ -1,0 +1,186 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Taken over from mundpropaganda-remixed, minus what only that app needs.
+  // Starts from remix-run/remix's .oxlintrc.json, where no category runs and only the rules enabled
+  // below are used. Left out because they target Remix's own `packages/**`: the jsdoc rules,
+  // `import/no-cycle` (knip --cycles covers cycles here) and the demo overrides.
+  // Of the categories, `correctness` and `perf` run as errors (likely bugs and slow patterns);
+  // the others stay off, so their rules run only where enabled below.
+  "categories": {
+    "correctness": "error",
+    "nursery": "off",
+    "pedantic": "off",
+    "perf": "error",
+    "restriction": "off",
+    "style": "off",
+    "suspicious": "off"
+  },
+  "env": {
+    "builtin": true
+  },
+  // `plugins` replaces oxlint's defaults (typescript, unicorn, oxc), so this lists them plus `import`.
+  // `import` must be enabled here for oxlint to resolve modules for `import/extensions`.
+  // `jsx-a11y` adds the accessibility checks for JSX, which the `correctness` category switches on.
+  "plugins": ["typescript", "unicorn", "oxc", "import", "jsx-a11y"],
+  "ignorePatterns": ["**/*.d.ts", "dist/**", "node_modules/**"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    // Bug-catching rules the Remix baseline turned off; each is on here as an error.
+    // Unused imports and locals are removed, not kept; knip covers unused exports and files.
+    "no-unused-vars": "error",
+    // Flags statements that compute a value and drop it (a forgotten call, a stray comparison).
+    "no-unused-expressions": "error",
+    // An escape that changes nothing in a string or regex is noise.
+    "no-useless-escape": "error",
+    // An `async` executor swallows its own errors instead of rejecting the promise.
+    "no-async-promise-executor": "error",
+    // A raw control character in a regex is usually a typo.
+    "no-control-regex": "error",
+    // A `catch` that only rethrows does nothing.
+    "no-useless-catch": "error",
+    // Syntax: braces on every body, `===` with no exception for null, `u` flag and named groups on regexes.
+    "curly": ["error", "all"],
+    "eqeqeq": ["error", "always"],
+    "no-eq-null": "error",
+    "require-unicode-regexp": "error",
+    "prefer-named-capture-group": "error",
+    // Tuned: `ignoreConsecutiveComments` lets a wrapped `//` comment continue on lowercase lines; only the first line of a comment block is checked.
+    "capitalized-comments": ["error", "always", { "ignoreConsecutiveComments": true }],
+    // `no-plusplus` is deliberately not enabled, so classic `for` loops can use `i++`.
+    "no-nested-ternary": "error",
+    "unicorn/no-array-for-each": "error",
+    "unicorn/no-array-reduce": "error",
+    "default-case": "error",
+    "unicorn/switch-case-braces": "error",
+    // Objects list their keys alphabetically; the overrides below exempt the files where key order is behaviour.
+    "sort-keys": "error",
+    // Tuned: a styled `ul` or `ol` carries `role="list"` on purpose. The global reset in `base` selects `[role="list"][class]` to drop the list's browser margins, and the role keeps the list semantics in Safari when `list-style: none` is set (CODING_STANDARDS, "Layout and styling (CUBE)").
+    "jsx-a11y/no-redundant-roles": ["error", { "ol": ["list"], "ul": ["list"] }],
+    // Conditions compare explicitly (`=== undefined`, `!== ''`, `=== true`) instead of leaning on truthiness.
+    // Tuned: strings and numbers are not allowed as conditions (the rule allows them by default), so
+    // `if (name)` becomes `name !== ''` and `if (count)` becomes `count !== 0`. A nullable object stays
+    // allowed (`if (element)`): an object is never falsy, so the check can only mean "present".
+    "typescript/strict-boolean-expressions": ["error", { "allowNumber": false, "allowString": false }],
+    // Length checks say what they test: `length === 0`, `length > 0`.
+    "unicorn/explicit-length-check": "error",
+    // A type assertion that narrows is replaced by a real check (`instanceof`, a type guard, validating parsed JSON).
+    "typescript/no-unsafe-type-assertion": "error",
+    // Named functions are declarations (hoisted, one look); `allowArrowFunctions` stays off, and inline callbacks are not affected.
+    "func-style": ["error", "declaration"],
+    // The ignore list is the numbers that carry no meaning of their own (-1 for "not found", 0, 1, 2), plus array indexes, type indexes (`Tuple[0]`), default values and enums.
+    "no-magic-numbers": [
+      "error",
+      {
+        "ignore": [-1, 0, 1, 2],
+        "ignoreArrayIndexes": true,
+        "ignoreDefaultValues": true,
+        "ignoreEnums": true,
+        "ignoreTypeIndexes": true
+      }
+    ],
+    // Size limits keep a function or a file readable in one sitting; blank lines and comments do not count.
+    "max-lines-per-function": ["error", { "max": 150, "skipBlankLines": true, "skipComments": true }],
+    "max-lines": ["error", { "max": 800, "skipBlankLines": true, "skipComments": true }],
+    // The `modified` variant counts a whole `switch` as one branch, so a dispatch on an intent or a block type stays one decision.
+    "complexity": ["error", { "max": 20, "variant": "modified" }],
+    // Parameters are deeply readonly, so a function can't quietly mutate what it is handed.
+    // Tuned: methods count as readonly (a type with methods is not mutable for having them), and
+    // parameters without an annotation are skipped (callbacks take the type of what calls them).
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      {
+        "allow": [
+          // DOM types: their properties are live state and can never be deeply readonly.
+          { "from": "lib", "name": ["Element", "Event", "HTMLElement", "MouseEvent", "Storage"] },
+          // Remix's component handle: `id`, `props` and `context` are plain fields.
+          { "from": "package", "name": ["Handle"], "package": "@remix-run/component" }
+        ],
+        "ignoreInferredTypes": true,
+        "treatMethodsAsReadonly": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      // The lint plugins read AST nodes, which oxlint declares mutable.
+      "files": ["scripts/oxlint-plugins/**"],
+      "rules": { "typescript/prefer-readonly-parameter-types": "off" }
+    },
+    {
+      // Tables of numbers that are the content itself: darts values, board geometry, and notes.
+      "files": ["app/rules.ts", "app/ui/board.tsx", "app/fanfare.ts"],
+      "rules": { "no-magic-numbers": "off" }
+    },
+    {
+      // The board is an SVG, and marks like X are text read as an image, so no HTML tag fits their roles.
+      // The share status is a live region that must stay a plain paragraph.
+      "files": ["app/ui/**"],
+      "rules": { "jsx-a11y/prefer-tag-over-role": "off" }
+    },
+    {
+      // Tests keep their expected values literal, list whole scenarios, act step by step, and cast fixtures.
+      "files": ["**/*.test.{ts,tsx}", "test/**"],
+      "rules": {
+        "complexity": "off",
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "no-await-in-loop": "off",
+        "no-magic-numbers": "off",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      // Inherited from the Remix baseline: type-only imports and exports stay separate (Node's type
+      // stripping erases them whole), imports name their `.ts` extension (Node resolves no
+      // extensionless paths), interfaces are PascalCase, and classes use `#private`, not `private`.
+      // An override because the custom rules come from jsPlugins, which load per file set.
+      "files": ["**/*.{ts,tsx}"],
+      "plugins": ["typescript", "import"],
+      "jsPlugins": [
+        "./scripts/oxlint-plugins/interface-pascal-case-plugin.ts",
+        "./scripts/oxlint-plugins/no-typescript-accessibility-plugin.ts"
+      ],
+      "rules": {
+        "@typescript-eslint/consistent-type-imports": [
+          "error",
+          {
+            "prefer": "type-imports",
+            "fixStyle": "separate-type-imports"
+          }
+        ],
+        "@typescript-eslint/consistent-type-exports": [
+          "error",
+          {
+            "fixMixedExportsWithInlineTypeSpecifier": false
+          }
+        ],
+        "import/extensions": [
+          "error",
+          "always",
+          {
+            "ignorePackages": true
+          }
+        ],
+        "remix-interface/interface-pascal-case": "error",
+        "remix-typescript/no-typescript-accessibility": "error"
+      }
+    },
+    {
+      // Inherited from the Remix baseline: `let` for locals and `const`
+      // at module scope, no `var`, and arrow bodies only where needed. An override for the jsPlugins.
+      "files": ["**/*.{ts,tsx,js,jsx}"],
+      "jsPlugins": [
+        "./scripts/oxlint-plugins/prefer-let-locals-plugin.ts"
+      ],
+      "rules": {
+        "remix-style/prefer-const-module-scope": "error",
+        "remix-style/prefer-let-locals": "error",
+        "no-var": "error",
+        "arrow-body-style": ["error", "as-needed"]
+      }
+    }
+  ]
+}

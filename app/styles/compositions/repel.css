@@ -1,0 +1,27 @@
+/*
+REPEL
+A little layout that pushes items away from each other where
+there is space in the viewport and stacks on small viewports
+
+CUSTOM PROPERTIES AND CONFIGURATION
+--gutter (var(--gutter, var(--global-gutter))): The space between
+each item. Contextual tier: set --gutter at the nearest scope
+(never on :root) to override one instance or section.
+--global-gutter: Project-wide default tier, set once per project
+(emitted by the generated theme). Used when no contextual
+--gutter is in scope.
+
+--repel-vertical-alignment (center) How items should align vertically.
+Can be any acceptable flexbox alignment value.
+*/
+.repel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: var(--repel-vertical-alignment, center);
+  gap: var(--gutter, var(--global-gutter));
+}
+
+.repel[data-nowrap] {
+  flex-wrap: nowrap;
+}

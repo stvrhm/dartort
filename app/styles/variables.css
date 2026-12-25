@@ -1,0 +1,20 @@
+/* Custom properties that aren't design tokens, so not in theme.css. */
+:root {
+  --stroke-width: 0.0625rem;
+  --line: var(--stroke-width) solid var(--color-line);
+  --radius: 0.5rem;
+  --radius-large: 0.75rem;
+
+  /* The smallest size that is easy to tap. */
+  --control-size: 2.75rem;
+  --checkbox-size: 1.25rem;
+
+  /* Widths: the page, a column of forms or lists, two of those side by side, and the score column. */
+  --wrapper-max-width: 68.75rem;
+  --measure-column: 27.5rem;
+  --measure-columns: 58rem;
+  --measure-score: 21.25rem;
+
+  /* Two lines of finish suggestions. */
+  --finish-size: 4.125rem;
+}

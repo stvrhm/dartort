@@ -1,0 +1,44 @@
+/* AUTO GRID
+Related Every Layout: https://every-layout.dev/layouts/grid/
+More info on the flexible nature: https://piccalil.li/tutorial/create-a-responsive-grid-layout-with-no-media-queries-using-css-grid/
+A flexible layout that will create an auto-fill grid with
+configurable grid item sizes
+
+CUSTOM PROPERTIES AND CONFIGURATION
+--gutter (var(--gutter, var(--global-gutter))): The space between
+each item. Contextual tier: set --gutter at the nearest scope
+(never on :root) to override one instance or section.
+--global-gutter: Project-wide default tier, set once per project
+(emitted by the generated theme). Used when no contextual
+--gutter is in scope.
+
+--grid-min-item-size (min(16rem, 100%)): How large each item
+should be ideally, as a minimum.
+
+--grid-placement (auto-fill): Set either auto-fit or auto-fill
+to change how empty grid tracks are handled */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--grid-placement, auto-fill),
+    minmax(var(--grid-min-item-size, min(16rem, 100%)), 1fr)
+  );
+  gap: var(--gutter, var(--global-gutter));
+}
+
+/* A split 50/50 layout */
+.grid[data-layout='halves'] {
+  --grid-placement: auto-fit;
+  --grid-min-item-size: clamp(16rem, 50vw, min(33rem, 100%));
+}
+
+/* Three column grid layout */
+.grid[data-layout='thirds'] {
+  --grid-placement: auto-fit;
+  --grid-min-item-size: clamp(16rem, 33%, min(20rem, 100%));
+}
+
+.grid[data-item-height='equal'] {
+  grid-auto-rows: 1fr;
+}
