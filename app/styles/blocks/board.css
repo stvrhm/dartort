@@ -18,6 +18,10 @@
   pointer-events: none;
 }
 
+.ring {
+  cursor: pointer;
+}
+
 .seg {
   cursor: pointer;
   stroke: #b9bcbd;
@@ -42,7 +46,11 @@
   opacity: 0.3;
 }
 
+.over .ring,
 .over .seg {
   pointer-events: none;
+}
+
+.over .seg {
   opacity: 0.5;
 }
