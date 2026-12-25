@@ -16,17 +16,14 @@ function wedge(r1: number, r2: number, mid: number) {
 const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
 // Double and treble rings are wider than on a real board, so they are easy to tap.
 const RINGS = [
-  [20, 88, 1, 'Single'],
+  [24, 88, 1, 'Single'], // Starts where the bull ends
   [88, 110, 3, 'Treble'],
   [110, 148, 1, 'Single'],
   [148, 172, 2, 'Double'],
 ] as const
-// Singles alternate dark and light around the board, doubles and trebles red and green.
-function segmentColor(m: number, dark: boolean) {
-  if (m === 1) {
-    return dark ? '#23282c' : '#e9dcb8'
-  }
-  return dark ? '#c5342f' : '#1d8a50'
+// Neighbouring numbers alternate; board.css gives singles and multiples their own pair of colors.
+function segmentLook(m: number, dark: boolean) {
+  return `${m === 1 ? 'single' : 'multiple'} ${dark ? 'dark' : 'light'}`
 }
 const WEDGES = NUMBERS.map((n, i) => {
   let dark = i % 2 === 0
@@ -35,8 +32,8 @@ const WEDGES = NUMBERS.map((n, i) => {
     n,
     segments: RINGS.map(([r1, r2, m, name]) => ({
       d: wedge(r1, r2, i * 18),
-      fill: segmentColor(m, dark),
       label: `${name} ${n}`,
+      look: segmentLook(m, dark),
       m,
       n,
     })),
@@ -54,10 +51,10 @@ export function Board(
   }>,
 ) {
   // Props shared by every clickable segment.
-  function segment(n: number, m: number, label: string) {
+  function segment(n: number, m: number, label: string, look: string) {
     return {
       'aria-label': label,
-      class: handle.props.counts({ m, n }) ? 'seg' : 'seg off',
+      class: `seg ${look}${handle.props.counts({ m, n }) ? '' : ' off'}`,
       mix: [
         on<SVGElement, 'click'>('click', () => handle.props.hit(n, m)),
         on<SVGElement, 'keydown'>('keydown', (e) => {
@@ -81,19 +78,19 @@ export function Board(
       aria-label="Dartboard"
       class={handle.props.over ? 'over' : ''}
     >
-      <circle r={198} fill="#0b0d0f" />
+      <circle class="disc" r={198} />
       {WEDGES.map(({ n, x, y, segments }) => (
         <>
           {segments.map((s) => (
-            <path d={s.d} fill={s.fill} {...segment(s.n, s.m, s.label)} />
+            <path d={s.d} {...segment(s.n, s.m, s.label, s.look)} />
           ))}
           <text x={x} y={y}>
             {n}
           </text>
         </>
       ))}
-      <circle r={24} fill="#1d8a50" {...segment(25, 1, 'Outer bull, 25')} />
-      <circle r={12} fill="#c5342f" {...segment(25, 2, 'Bullseye, 50')} />
+      <circle r={24} {...segment(25, 1, 'Outer bull, 25', 'multiple light')} />
+      <circle r={12} {...segment(25, 2, 'Bullseye, 50', 'multiple dark')} />
     </svg>
   )
 }

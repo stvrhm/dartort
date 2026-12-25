@@ -20,6 +20,7 @@ Taken over from mundpropaganda-remixed, cut down to what this app needs.
 - `flow` on an element also sets the space above it when its parent is a `flow`. Wrap it in a `div` to keep the parent's space.
 - A block holds the look of one part. It never sets `gap` or `display` on an element that has a composition; the layer order would ignore it anyway.
 - Spacing and sizes come from tokens or `variables.css`, and properties are logical (`margin-inline`, not `margin-left`).
+- Colors come from the `--color-*` roles in `theme.css`; [the design system](DESIGN.md) says what each is for. Never use a `--palette-*` step or a raw color in a block or component.
 - A styled list has `role="list"`, which removes its bullets and keeps it a list in Safari.
 
 ## Saved games
