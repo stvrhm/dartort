@@ -2,6 +2,8 @@
 :root {
   --stroke-width: 0.0625rem;
   --line: var(--stroke-width) solid var(--color-line);
+  --control-line: var(--stroke-width) solid var(--color-control-line);
+  --radius-small: 0.25rem;
   --radius: 0.5rem;
   --radius-large: 0.75rem;
 
