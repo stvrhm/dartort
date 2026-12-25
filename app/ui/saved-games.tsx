@@ -11,57 +11,60 @@ export function SavedGames(
   let { store, share } = handle.props
 
   function remove(game: Game) {
-    if (confirm('Delete this saved game? It will no longer count in the all-time leaderboard.')) {
+    if (confirm(store.texts.deleteConfirm)) {
       store.remove(game)
     }
   }
 
-  return () => (
-    <section id="saved" class="card" mix={flow('var(--spacing-xs)')}>
-      <h2>Saved games</h2>
-      <ul id="savedList" role="list">
-        {store.games.toReversed().map((game) => {
-          let s = stateOf(game)
-          let mode = modeName(game)
-          let date = dateText(game)
-          let names = game.names.join(', ')
-          let about = joinText([`${mode} game`, names, date], ', ')
-          let open = s.winners ? 'View' : 'Resume'
-          return (
-            <li key={game} mix={flow('var(--spacing-3xs)')}>
-              <p>
-                <strong>{mode}:</strong> {names}
-              </p>
-              <p class="hint">{joinText([resultText(game, s), date], ' · ')}</p>
-              <div mix={cluster('var(--spacing-3xs)')}>
-                <button
-                  type="button"
-                  aria-label={`${open} ${about}`}
-                  mix={on('click', () => store.open(game))}
-                >
-                  {open}
-                </button>
-                <button
-                  type="button"
-                  class="quiet"
-                  aria-label={`Share ${about}`}
-                  mix={on('click', () => share(game))}
-                >
-                  Share
-                </button>
-                <button
-                  type="button"
-                  class="quiet"
-                  aria-label={`Delete ${about}`}
-                  mix={on('click', () => remove(game))}
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
-  )
+  return () => {
+    let { language, texts } = store
+    return (
+      <section id="saved" class="card" mix={flow('var(--spacing-xs)')}>
+        <h2>{texts.savedGames}</h2>
+        <ul id="savedList" role="list">
+          {store.games.toReversed().map((game) => {
+            let s = stateOf(game)
+            let mode = modeName(game, texts)
+            let date = dateText(game, language)
+            let names = game.names.join(', ')
+            let details = joinText([names, date], ', ')
+            let open = s.winners ? texts.view : texts.resume
+            return (
+              <li key={game} mix={flow('var(--spacing-3xs)')}>
+                <p>
+                  <strong>{mode}:</strong> {names}
+                </p>
+                <p class="hint">{joinText([resultText(game, s, texts), date], ' · ')}</p>
+                <div mix={cluster('var(--spacing-3xs)')}>
+                  <button
+                    type="button"
+                    aria-label={texts.gameAction(open, mode, details)}
+                    mix={on('click', () => store.open(game))}
+                  >
+                    {open}
+                  </button>
+                  <button
+                    type="button"
+                    class="quiet"
+                    aria-label={texts.gameAction(texts.share, mode, details)}
+                    mix={on('click', () => share(game))}
+                  >
+                    {texts.share}
+                  </button>
+                  <button
+                    type="button"
+                    class="quiet"
+                    aria-label={texts.gameAction(texts.delete, mode, details)}
+                    mix={on('click', () => remove(game))}
+                  >
+                    {texts.delete}
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+  }
 }

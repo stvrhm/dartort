@@ -11,6 +11,18 @@
   margin-inline: auto;
 }
 
+#language {
+  --cluster-horizontal-alignment: flex-end;
+
+  inline-size: 100%;
+  max-inline-size: var(--measure-columns);
+  margin-inline: auto;
+}
+
+#language [aria-pressed='true'] {
+  color: var(--color-accent);
+}
+
 #brand {
   --cluster-horizontal-alignment: center;
 }
