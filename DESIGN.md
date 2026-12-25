@@ -13,7 +13,7 @@ Components use the `--color-*` roles, never the `--palette-*` steps behind them.
 | `--color-control-line`                                     | The edges of fields and checkboxes                                                          |
 | `--color-text`, `--color-muted`                            | Text; hints, table heads and averages                                                       |
 | `--color-solid`, `--color-on-solid`                        | The main button, ticked checkboxes, the active player                                       |
-| `--color-accent`                                           | Small highlights: finish suggestions, scoring Cricket numbers, the chosen game and language |
+| `--color-accent`                                           | Small highlights: finish suggestions, scoring Cricket numbers, the chosen game, language and page |
 | `--color-focus`                                            | The focus ring                                                                              |
 | `--color-board*`, `--color-single-*`, `--color-multiple-*` | The dartboard only                                                                          |
 

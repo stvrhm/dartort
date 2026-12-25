@@ -1,33 +1,17 @@
-/* The start page: the setup form, beside the leaderboard and saved games where there is room. */
+/* The start page: the setup form, beside the saved games where there is room. */
 #home {
   inline-size: 100%;
 }
 
 /* Long names and the player rows must not push the page wider than the screen. */
-:is(#setup, #history) {
+:is(#setup, #saved) {
   min-inline-size: 0;
 }
 
 /* On its own, the form stays narrow enough to scan. */
-#setup:has(+ #history[hidden]) {
+#setup:only-child {
   max-inline-size: var(--measure-column);
   margin-inline: auto;
-}
-
-#language {
-  --cluster-horizontal-alignment: flex-end;
-}
-
-#language [aria-pressed='true'] {
-  color: var(--color-accent);
-}
-
-#brand {
-  --cluster-horizontal-alignment: center;
-}
-
-.logo {
-  border-radius: 23%;
 }
 
 /* Bespoke: always the four games in one row, however narrow. */
