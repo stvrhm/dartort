@@ -1,5 +1,4 @@
-// Opens the real app on a simulated page, with its own storage, and offers shortcuts for using it.
-import './dom.ts'
+// Opens the real app in the test browser, with its own storage, and offers shortcuts for using it.
 import { render } from 'remix/component/test'
 import type { Game, Mode } from '../app/rules.ts'
 import { App } from '../app/ui/app.tsx'
@@ -52,7 +51,7 @@ export function openPage(options: Partial<Env> = {}) {
   async function act(action: () => unknown) {
     await flush(action)
     await new Promise((resolve) => {
-      setImmediate(resolve)
+      setTimeout(resolve)
     })
   }
   closeLast = cleanup
