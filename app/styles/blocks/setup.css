@@ -10,6 +10,21 @@
   margin-inline: auto;
 }
 
+#setup h1 {
+  --cluster-horizontal-alignment: center;
+
+  padding-block: var(--spacing-xs);
+}
+
+.logo {
+  border-radius: 23%;
+}
+
+.wordmark {
+  max-inline-size: 65%;
+  block-size: auto;
+}
+
 .field {
   --flow-space: var(--spacing-m);
 

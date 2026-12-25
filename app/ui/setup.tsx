@@ -35,7 +35,16 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
           }),
         ]}
       >
-        <h1>Darts</h1>
+        <h1 mix={cluster('var(--spacing-s)')}>
+          <img class="logo" src="/logos/fadenkreuz/icon.svg" width="56" height="56" alt="" />
+          <img
+            class="wordmark"
+            src="/logos/fadenkreuz/wordmark.svg"
+            width="176"
+            height="45"
+            alt="Dartort"
+          />
+        </h1>
         <label class="field">
           Game
           <select

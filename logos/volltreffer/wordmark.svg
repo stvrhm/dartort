@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 586 106" width="1758" height="318" role="img" aria-labelledby="title">
+  <title id="title">Dartort</title>
+  <defs>
+    <path id="r" fill-rule="evenodd" d="M0 0H60L75 15V52L61 66L76 100H46L34 70H28V100H0ZM28 23V47H43L47 43V27L43 23Z"/>
+    <path id="t" d="M0 0H73V25H51V100H22V25H0Z"/>
+  </defs>
+  <g transform="translate(20 3) skewX(-10)" fill="#f3c64b">
+    <path d="M0 0H60L66 6L46 26L43 23H28V77H43L48 72V47L76 19V84L60 100H0Z"/>
+    <path fill-rule="evenodd" d="M76 100L98 0H139L161 100H131L129 84H107L105 100ZM110 62H126L118 19Z"/>
+    <use xlink:href="#r" x="165"/>
+    <use xlink:href="#t" x="246"/>
+    <g fill="#f2efe6">
+      <path fill-rule="evenodd" d="M339 0H387L403 16V84L387 100H339L323 84V16ZM356 24L351 29V71L356 76H370L375 71V29L370 24Z"/>
+      <use xlink:href="#r" x="410"/>
+      <use xlink:href="#t" x="491"/>
+    </g>
+  </g>
+</svg>

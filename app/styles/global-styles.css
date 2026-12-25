@@ -16,10 +16,6 @@ body {
   padding-block: var(--global-gutter);
 }
 
-h1 {
-  font-size: var(--text-step-3);
-}
-
 h2 {
   font-size: var(--text-step-1);
 }
