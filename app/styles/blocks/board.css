@@ -9,10 +9,6 @@
   -webkit-user-select: none;
 }
 
-#board .disc {
-  fill: var(--color-board);
-}
-
 #board text {
   fill: var(--color-text);
   font-size: 17px;
@@ -20,6 +16,11 @@
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
+}
+
+.ring {
+  fill: var(--color-board);
+  cursor: pointer;
 }
 
 .seg {
@@ -63,7 +64,11 @@
   opacity: 0.3;
 }
 
+.over .ring,
 .over .seg {
   pointer-events: none;
+}
+
+.over .seg {
   opacity: 0.5;
 }

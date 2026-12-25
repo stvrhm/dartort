@@ -9,12 +9,13 @@
 
   /* The smallest size that is easy to tap. */
   --control-size: 2.75rem;
+  --control-size-large: 3.25rem;
   --checkbox-size: 1.25rem;
 
   /* Widths: the page, a column of forms or lists, two of those side by side, and the score column. */
   --wrapper-max-width: 68.75rem;
   --measure-column: 27.5rem;
-  --measure-columns: 58rem;
+  --measure-columns: 56.5rem;
   --measure-score: 21.25rem;
 
   /* Two lines of finish suggestions. */
