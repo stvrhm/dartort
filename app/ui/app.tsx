@@ -4,7 +4,7 @@ import { stateOf } from '../rules.ts'
 import type { Game } from '../rules.ts'
 import { Store } from '../store.ts'
 import { AllTime } from './all-time.tsx'
-import { grid, switcher } from './cube/compositions.ts'
+import { grid } from './cube/compositions.ts'
 import { GameScreen } from './game-screen.tsx'
 import { Header, currentPage } from './header.tsx'
 import { SavedGames } from './saved-games.tsx'
@@ -22,13 +22,14 @@ export function App(
   let store = new Store(handle.props.storage, handle.props.languages)
   function showTitle() {
     document.documentElement.lang = store.language
-    let page = store.game ? 'new' : currentPage()
-    let { leaderboard, statsPage, title } = store.texts
-    document.title = {
-      leaderboard: `${leaderboard} – Dartort`,
-      new: title,
-      stats: `${statsPage} – Dartort`,
-    }[page]
+    let { texts } = store
+    let titles = {
+      leaderboard: `${texts.leaderboard} – Dartort`,
+      new: texts.title,
+      saved: `${texts.savedGames} – Dartort`,
+      stats: `${texts.statsPage} – Dartort`,
+    }
+    document.title = titles[store.game ? 'new' : currentPage()]
   }
   let wakeLock = new WakeLock(handle.signal)
   function update() {
@@ -89,15 +90,8 @@ export function App(
       <div mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
         {!store.game && <Header store={store} page={page} />}
         <main mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
-          {!store.game && page === 'new' && (
-            <div
-              id="home"
-              mix={switcher({ gutter: 'var(--spacing-l)', targetContainerWidth: '48rem' })}
-            >
-              <Setup store={store} />
-              {store.games.length > 0 && <SavedGames store={store} share={share} />}
-            </div>
-          )}
+          {!store.game && page === 'new' && <Setup store={store} />}
+          {!store.game && page === 'saved' && <SavedGames store={store} share={share} />}
           {/* Only hidden elsewhere, so it keeps its chosen filter; without games it has nothing to work out. */}
           <div id="leaderboardPage" hidden={!showsLeaderboard}>
             <AllTime

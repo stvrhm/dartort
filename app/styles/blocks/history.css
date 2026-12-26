@@ -1,4 +1,4 @@
-/* The leaderboard page, and the saved games on the start page. */
+/* The leaderboard page and the saved games page. */
 #allTimeTable :is(th, td) {
   padding-block: var(--spacing-xs);
   padding-inline: var(--spacing-s) 0;
