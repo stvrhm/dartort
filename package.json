@@ -13,6 +13,8 @@
     "format": "oxfmt app scripts test index.html",
     "format:check": "oxfmt --check app scripts test index.html",
     "knip": "knip --dependencies --exports --files --cycles",
+    "setup:worktree": "sh scripts/setup-worktree.sh",
+    "check:sandbox": "node scripts/check-sandbox.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm knip && pnpm test"
   },
   "dependencies": {
