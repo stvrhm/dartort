@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 const PATHS = {
   down: 'M4 6l4 4 4-4',
+  menu: 'M2.5 4h11M2.5 8h11M2.5 12h11',
   remove: 'M4 4l8 8M12 4l-8 8',
   up: 'M4 10l4-4 4 4',
 }
