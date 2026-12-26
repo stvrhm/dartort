@@ -1,6 +1,8 @@
+import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
 import type { Store } from '../store.ts'
 import { cluster, repel } from './cube/compositions.ts'
+import { Icon } from './icon.tsx'
 import { LanguageSwitch } from './language-switch.tsx'
 
 export type PageName = 'new' | 'saved' | 'leaderboard'
@@ -38,8 +40,18 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
             <img src="/logos/fadenkreuz/wordmark.svg" width="137" height="35" alt="Dartort" />
           </a>
         </h1>
-        <div mix={cluster('var(--spacing-s)')}>
-          <nav mix={cluster('var(--spacing-3xs)')}>
+        <button
+          id="menuButton"
+          class="quiet"
+          type="button"
+          popovertarget="menu"
+          aria-label={texts.menu}
+        >
+          <Icon name="menu" />
+        </button>
+        {/* A popover on small screens; the styles show it in the header's row on wide ones. */}
+        <div id="menu" popover="auto">
+          <nav mix={on('click', (event) => event.currentTarget.parentElement?.hidePopover())}>
             <a id="linkNew" href={HREFS.new} aria-current={page === 'new' ? 'page' : undefined}>
               {texts.newGame}
             </a>
