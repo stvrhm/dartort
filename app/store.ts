@@ -1,7 +1,8 @@
 // The app's data and everything that can be done with it. Components listen for `change` and call these methods.
 import { TypedEventTarget } from 'remix/component'
 import { playFanfare } from './fanfare.ts'
-import { stateOf } from './rules.ts'
+import { BOT_AVERAGES, aimFor, throwAt } from './bot.ts'
+import { botToMove, hasLegs, stateOf } from './rules.ts'
 import type { Dart, Game, Mode } from './rules.ts'
 import { TEXTS, detectLanguage, isLanguage } from './texts.ts'
 import type { Language } from './texts.ts'
@@ -14,16 +15,26 @@ export interface Settings {
   readonly cutThroat: boolean
   readonly doubleIn: boolean
   readonly doubleOut: boolean
+  readonly masterOut: boolean
+  /** Legs that win a set, and sets that win the game. */
+  readonly legs: number
+  readonly sets: number
 }
+const DEFAULT_BOT_AVERAGE = 50
 export interface Player {
   readonly id: number
   readonly name: string
+  /** The average a computer plays at; null for a person. */
+  readonly bot: number | null
 }
 
 /** What is stored; older versions wrote fewer fields. */
 interface Saved extends Partial<Settings> {
   readonly names: readonly string[]
   readonly muted?: boolean
+  /** For each name, the average a computer plays at. */
+  readonly bots?: readonly (number | null)[]
+  readonly keepAwake?: boolean
   /** Missing until the player chooses one; the browser's language is used then. */
   readonly language?: Language
   readonly games?: readonly Game[]
@@ -37,14 +48,28 @@ function isSaved(data: unknown): data is Saved {
   return typeof data === 'object' && data !== null && 'names' in data && Array.isArray(data.names)
 }
 
+function rotate<T>(list: readonly T[]): readonly T[] {
+  return [...list.slice(1), ...list.slice(0, 1)]
+}
+
 export class Store extends TypedEventTarget<{ change: Event }> {
   players: readonly Player[]
-  settings: Settings = { cutThroat: false, doubleIn: false, doubleOut: false, mode: '301' }
+  settings: Settings = {
+    cutThroat: false,
+    doubleIn: false,
+    doubleOut: false,
+    legs: 1,
+    masterOut: false,
+    mode: '301',
+    sets: 1,
+  }
   /** Every saved game, oldest first. */
   games: readonly Game[] = []
   /** The open game, always an element of `games`. */
   game: Game | null = null
   muted = false
+  /** Keep the screen on during a game. */
+  keepAwake = true
   language: Language
   /** List players by rank instead of throwing order. */
   showRanking = false
@@ -64,8 +89,8 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   get texts() {
     return TEXTS[this.language]
   }
-  #player(name: string): Player {
-    return { id: this.#nextId++, name }
+  #player(name: string, bot: number | null = null): Player {
+    return { bot, id: this.#nextId++, name }
   }
   #changed() {
     this.dispatchEvent(new Event('change'))
@@ -82,16 +107,20 @@ export class Store extends TypedEventTarget<{ change: Event }> {
       return
     }
     this.muted = data.muted === true
+    this.keepAwake = data.keepAwake !== false
     if (isLanguage(data.language)) {
       this.language = data.language
       this.#languageChosen = true
     }
-    this.players = data.names.map((name) => this.#player(name))
+    this.players = data.names.map((name, i) => this.#player(name, data.bots?.[i]))
     this.settings = {
       cutThroat: data.cutThroat === true,
       doubleIn: data.doubleIn === true,
       doubleOut: data.doubleOut === true,
+      legs: data.legs ?? 1,
+      masterOut: data.masterOut === true,
       mode: data.mode ?? '301',
+      sets: data.sets ?? 1,
     }
     if (data.games) {
       this.games = data.games
@@ -108,8 +137,10 @@ export class Store extends TypedEventTarget<{ change: Event }> {
         KEY,
         JSON.stringify({
           ...this.settings,
+          bots: this.players.map((p) => p.bot),
           current: this.game ? this.games.indexOf(this.game) : -1,
           games: this.games,
+          keepAwake: this.keepAwake,
           language: this.#languageChosen ? this.language : undefined,
           muted: this.muted,
           names: this.players.map((p) => p.name),
@@ -134,7 +165,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     this.#save()
   }
   rename(player: Player, name: string) {
-    this.players = this.players.map((p) => (p === player ? { id: p.id, name } : p))
+    this.players = this.players.map((p) => (p === player ? { ...p, name } : p))
     this.#changed()
   }
   addPlayer() {
@@ -142,6 +173,22 @@ export class Store extends TypedEventTarget<{ change: Event }> {
       this.players = [...this.players, this.#player('')]
     }
     this.#changed()
+  }
+  addBot() {
+    if (this.players.length < MAX_PLAYERS) {
+      this.players = [...this.players, this.#player('', DEFAULT_BOT_AVERAGE)]
+    }
+    this.#changed()
+  }
+  setBot(player: Player, bot: number) {
+    if (BOT_AVERAGES.includes(bot)) {
+      this.players = this.players.map((p) => (p === player ? { ...p, bot } : p))
+    }
+    this.#changed()
+  }
+  /** A game needs at least one person. */
+  canRemove(player: Player) {
+    return player.bot !== null || this.players.filter((p) => p.bot === null).length > 1
   }
   removePlayer(player: Player) {
     this.players = this.players.filter((p) => p !== player)
@@ -166,13 +213,22 @@ export class Store extends TypedEventTarget<{ change: Event }> {
 
   // Games.
   start() {
-    this.#begin(
-      this.settings,
-      this.players.map((p, i) => (p.name.trim() === '' ? this.texts.player(i + 1) : p.name.trim())),
-    )
+    let { legs, sets, ...rules } = this.settings
+    let names = this.players.map((p, i) => {
+      if (p.bot !== null) {
+        return this.texts.botName(p.bot)
+      }
+      return p.name.trim() === '' ? this.texts.player(i + 1) : p.name.trim()
+    })
+    this.#begin({
+      ...rules,
+      ...(hasLegs(rules.mode) && { legs, sets }),
+      ...(this.players.some((p) => p.bot !== null) && { bots: this.players.map((p) => p.bot) }),
+      names,
+    })
   }
-  #begin({ mode, doubleIn, doubleOut, cutThroat }: Partial<Settings>, names: readonly string[]) {
-    this.game = { cutThroat, doubleIn, doubleOut, mode, names, started: Date.now(), throws: [] }
+  #begin(game: Omit<Game, 'started' | 'throws'>) {
+    this.game = { ...game, started: Date.now(), throws: [] }
     this.games = [...this.games, this.game]
     this.#save()
   }
@@ -201,23 +257,44 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     this.#save()
     return changed
   }
+  /** A person's dart; ignored while the computer throws. */
   hit(n: number, m: number) {
+    if (this.game && botToMove(this.game) === null) {
+      this.#throw({ m, n })
+    }
+  }
+  /** Throws the computer's next dart, if it is its turn. */
+  throwForBot() {
+    let average = this.game ? botToMove(this.game) : null
+    if (this.game && average !== null) {
+      this.#throw(throwAt(aimFor(this.game), average))
+    }
+  }
+  #throw(dart: Dart) {
     if (this.game && !stateOf(this.game).winners) {
-      let changed = this.#setThrows(this.game, [...this.game.throws, { m, n }])
+      let changed = this.#setThrows(this.game, [...this.game.throws, dart])
       if (stateOf(changed).winners) {
         this.#playSound()
       }
     }
   }
+  /** Takes back the last dart a person threw, and the computer's darts after it. */
   undo() {
     if (this.game) {
-      this.#setThrows(this.game, this.game.throws.slice(0, -1))
+      let { game } = this
+      let throws = game.throws.slice(0, -1)
+      while (throws.length > 0 && botToMove({ ...game, throws }) !== null) {
+        throws = throws.slice(0, -1)
+      }
+      this.#setThrows(game, throws)
     }
   }
   /** Clears the open game, or starts another one like it if it is finished. */
   restart() {
     if (this.game && stateOf(this.game).winners) {
-      this.#begin(this.game, this.game.names) // The finished game stays in the list
+      // The finished game stays in the list. The next player starts this one.
+      let { names, bots, started: _, throws: __, ...rules } = this.game
+      this.#begin({ ...rules, ...(bots && { bots: rotate(bots) }), names: rotate(names) })
     } else if (this.game) {
       this.#setThrows(this.game, [])
     }
@@ -225,6 +302,10 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   toggleRanking() {
     this.showRanking = !this.showRanking
     this.#changed()
+  }
+  toggleKeepAwake() {
+    this.keepAwake = !this.keepAwake
+    this.#save()
   }
   toggleSound() {
     this.muted = !this.muted

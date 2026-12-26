@@ -17,6 +17,7 @@
 @import './blocks/game.css' layer(blocks);
 @import './blocks/board.css' layer(blocks);
 @import './blocks/cricket.css' layer(blocks);
+@import './blocks/stats.css' layer(blocks);
 /* Copied from cube-style-system v0.4.0 (github.com/stvrhm/cube-style-system). */
 @import './compositions/flow.css' layer(components);
 @import './compositions/cluster.css' layer(components);

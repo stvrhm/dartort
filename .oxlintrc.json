@@ -93,7 +93,7 @@
       {
         "allow": [
           // DOM types: their properties are live state and can never be deeply readonly.
-          { "from": "lib", "name": ["Element", "Event", "HTMLElement", "MouseEvent", "Storage"] },
+          { "from": "lib", "name": ["AbortSignal", "Element", "Event", "HTMLElement", "MouseEvent", "Storage"] },
           // Remix's component handle: `id`, `props` and `context` are plain fields.
           { "from": "package", "name": ["Handle"], "package": "@remix-run/component" }
         ],
@@ -109,8 +109,8 @@
       "rules": { "typescript/prefer-readonly-parameter-types": "off" }
     },
     {
-      // Tables of numbers that are the content itself: darts values, board geometry, and notes.
-      "files": ["app/rules.ts", "app/ui/board.tsx", "app/fanfare.ts"],
+      // Tables of numbers that are the content itself: darts values and ratings, board geometry, and notes.
+      "files": ["app/rules.ts", "app/finishes.ts", "app/bot.ts", "app/ui/board.tsx", "app/fanfare.ts"],
       "rules": { "no-magic-numbers": "off" }
     },
     {

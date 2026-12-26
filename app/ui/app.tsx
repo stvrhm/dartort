@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 import { shareText } from '../format.ts'
+import { stateOf } from '../rules.ts'
 import type { Game } from '../rules.ts'
 import { Store } from '../store.ts'
 import { AllTime } from './all-time.tsx'
@@ -10,6 +11,8 @@ import { SavedGames } from './saved-games.tsx'
 import { Setup } from './setup.tsx'
 import { ShareBox } from './share-box.tsx'
 import type { Shared } from './share-box.tsx'
+import { StatsPage } from './stats-page.tsx'
+import { WakeLock } from '../wake-lock.ts'
 
 const SHARE_NOTE_MS = 4000
 
@@ -19,14 +22,23 @@ export function App(
   let store = new Store(handle.props.storage, handle.props.languages)
   function showTitle() {
     document.documentElement.lang = store.language
-    document.title =
-      !store.game && currentPage() === 'leaderboard'
-        ? `${store.texts.leaderboard} – Dartort`
-        : store.texts.title
+    let page = store.game ? 'new' : currentPage()
+    let { leaderboard, statsPage, title } = store.texts
+    document.title = {
+      leaderboard: `${leaderboard} – Dartort`,
+      new: title,
+      stats: `${statsPage} – Dartort`,
+    }[page]
   }
-  showTitle()
-  function refresh() {
+  let wakeLock = new WakeLock(handle.signal)
+  function update() {
     showTitle()
+    let playing = store.game !== null && !stateOf(store.game).winners
+    wakeLock.want(playing && store.keepAwake)
+  }
+  update()
+  function refresh() {
+    update()
     handle.update().catch(reportError)
   }
   store.addEventListener('change', refresh, { signal: handle.signal })
@@ -71,6 +83,7 @@ export function App(
 
   return () => {
     let page = currentPage()
+    let showsStats = !store.game && page === 'stats'
     let showsLeaderboard = !store.game && page === 'leaderboard'
     return (
       <div mix={grid({ gutter: 'var(--spacing-l)', minItemSize: '100%' })}>
@@ -89,6 +102,13 @@ export function App(
           <div id="leaderboardPage" hidden={!showsLeaderboard}>
             <AllTime
               games={showsLeaderboard ? store.games : []}
+              language={store.language}
+              texts={store.texts}
+            />
+          </div>
+          <div hidden={!showsStats}>
+            <StatsPage
+              games={showsStats ? store.games : []}
               language={store.language}
               texts={store.texts}
             />

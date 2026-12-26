@@ -1,5 +1,5 @@
 import { on, type Handle } from 'remix/component'
-import { dateText, joinText, modeName, resultText } from '../format.ts'
+import { dateText, joinText, matchName, modeName, resultText } from '../format.ts'
 import { stateOf } from '../rules.ts'
 import type { Game } from '../rules.ts'
 import type { Store } from '../store.ts'
@@ -28,7 +28,7 @@ export function SavedGames(
         >
           {store.games.toReversed().map((game) => {
             let s = stateOf(game)
-            let mode = modeName(game, texts)
+            let mode = joinText([modeName(game, texts), matchName(game, texts)], ', ')
             let date = dateText(game, language)
             let names = game.names.join(', ')
             let details = joinText([names, date], ', ')
