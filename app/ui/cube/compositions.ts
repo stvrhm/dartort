@@ -40,15 +40,3 @@ export function repel(gutter: string, { wrap = false }: RepelOptions = {}): Cube
     dataAttrs({ 'data-nowrap': !wrap && 'true' }),
   ]
 }
-
-interface SwitcherOptions {
-  readonly gutter: string
-  readonly targetContainerWidth: string
-}
-/** Two children side by side, or stacked when their container is narrower than the target. */
-export function switcher({ gutter, targetContainerWidth }: SwitcherOptions): CubeMix {
-  return [
-    compositionClass('switcher'),
-    cubeVars({ '--gutter': gutter, '--switcher-target-container-width': targetContainerWidth }),
-  ]
-}

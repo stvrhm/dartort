@@ -1,15 +1,6 @@
-/* The start page: the setup form, beside the saved games where there is room. */
-#home {
+/* The start page: the setup form, narrow enough to scan. */
+#setup {
   inline-size: 100%;
-}
-
-/* Long names and the player rows must not push the page wider than the screen. */
-:is(#setup, #saved) {
-  min-inline-size: 0;
-}
-
-/* On its own, the form stays narrow enough to scan. */
-#setup:only-child {
   max-inline-size: var(--measure-column);
   margin-inline: auto;
 }

@@ -3,14 +3,26 @@ import type { Store } from '../store.ts'
 import { cluster, repel } from './cube/compositions.ts'
 import { LanguageSwitch } from './language-switch.tsx'
 
-export type PageName = 'new' | 'leaderboard'
+export type PageName = 'new' | 'saved' | 'leaderboard'
 
 /** Each page's address. Only the part after `#` changes, so names typed into the setup aren't lost. */
-const HREFS: Readonly<Record<PageName, string>> = { leaderboard: '#leaderboard', new: '#' }
+const HREFS: Readonly<Record<PageName, string>> = {
+  leaderboard: '#leaderboard',
+  new: '#',
+  saved: '#saved-games',
+}
 
 /** The page the address asks for; the new game page unless it is another one's. */
 export function currentPage(): PageName {
-  return location.hash === HREFS.leaderboard ? 'leaderboard' : 'new'
+  let { hash } = location
+  if (hash === HREFS.leaderboard) {
+    return 'leaderboard'
+  }
+  return hash === HREFS.saved ? 'saved' : 'new'
+}
+
+export function goTo(page: PageName) {
+  location.hash = HREFS[page]
 }
 
 export function Header(handle: Handle<{ readonly store: Store; readonly page: PageName }>) {
@@ -30,6 +42,13 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
           <nav mix={cluster('var(--spacing-3xs)')}>
             <a id="linkNew" href={HREFS.new} aria-current={page === 'new' ? 'page' : undefined}>
               {texts.newGame}
+            </a>
+            <a
+              id="linkSaved"
+              href={HREFS.saved}
+              aria-current={page === 'saved' ? 'page' : undefined}
+            >
+              {texts.savedGames}
             </a>
             <a
               id="linkLeaderboard"
