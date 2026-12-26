@@ -88,6 +88,7 @@ const en = {
   marksScoredCutThroat: (hits: number, points: number) =>
     `${hits} ${hits === 1 ? 'mark' : 'marks'}, gave away ${points} points`,
   masterOut: 'master out',
+  menu: 'Menu',
   miss: 'Miss',
   modeBobs: "Bob's 27",
   modeClock: 'Doubles',
@@ -269,6 +270,7 @@ const de: Texts = {
   marksScored: (hits, points) => `${hits} Treffer, ${punkte(points)}`,
   marksScoredCutThroat: (hits, points) => `${hits} Treffer, ${punkte(points)} für Gegner`,
   masterOut: 'Master out',
+  menu: 'Menü',
   miss: 'Daneben',
   modeBobs: 'Bob’s 27',
   modeClock: 'Doubles',

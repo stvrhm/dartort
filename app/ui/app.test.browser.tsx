@@ -117,6 +117,20 @@ describe('Pages', () => {
     assert.ok(document.title.startsWith('Dartort – '))
     assert.equal(page.players()[0].input.value, 'Ann')
   })
+  test('the menu button opens the menu, and following a link closes it', async () => {
+    let page = openPage()
+    function isOpen() {
+      return page.get('menu').matches(':popover-open')
+    }
+    assert.ok(!isOpen())
+    await page.click('menuButton')
+    assert.ok(isOpen())
+    await page.select('language', 'de')
+    assert.ok(isOpen())
+    await page.goTo('linkLeaderboard')
+    assert.ok(!isOpen())
+    assert.equal(current(page), 'Rangliste')
+  })
   test('reloading stays on the leaderboard, and a game hides the header', async () => {
     let page = openPage()
     await page.goTo('linkLeaderboard')
