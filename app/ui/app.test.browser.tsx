@@ -366,6 +366,24 @@ describe('Playing', () => {
     }
     assert.equal(page.text('nowScore'), '181') // Two treble 20s; other keys do nothing
   })
+  test('double in: there is no average before the first double', async () => {
+    let page = openGames([
+      { doubleIn: true, mode: '301', names: ['Ann', 'Bo'], throws: [T20, T20, T20, ...MISSES] },
+    ])
+    function average() {
+      return page.texts(page.get('scores').children[0])[2]
+    }
+    assert.equal(average(), 'avg –')
+    await page.hit('Double 20')
+    assert.equal(average(), 'avg 30.0') // The darts before the double count as thrown
+  })
+  test('Half-it says that only points on the target count', async () => {
+    let page = openPage()
+    await page.start('half')
+    await page.hit('Treble 20')
+    assert.equal(page.texts(page.get('scores').children[0])[2], 'avg 0.0')
+    assert.equal(page.text('avgNote'), 'avg = points on target per three darts')
+  })
   test('501 works like 301 and shows live averages', async () => {
     let page = openPage()
     await page.start('501')
@@ -550,7 +568,7 @@ describe('Cricket page', () => {
     await page.hit('Treble 20', 'Single 20', 'Single 5')
     assert.equal(page.text('msg'), 'Player 1: 4 marks, 20 points')
     let [player, twenty, ...rest] = page.get('marks').querySelector('tbody tr')!.children
-    assert.equal(player.children[0].textContent, 'avg 4.0')
+    assert.equal(player.children[0].textContent, 'avg 4.0 marks')
     assert.equal(twenty.children[0].textContent, 'Ⓧ')
     assert.equal(rest.length, 7)
     assert.equal(rest.at(-1)!.textContent, '20')
@@ -898,7 +916,7 @@ describe('Sharing', () => {
       throws: [T20, T(20), MISS],
     })
     assert.equal(cutThroat[0], '🎯 *Cut-throat Cricket*')
-    assert.equal(cutThroat[5], '0 points, 1 of 7 closed · avg 4.0')
+    assert.equal(cutThroat[5], '0 points, 1 of 7 closed · avg 4.0 marks')
     let half = await share({
       mode: 'half',
       names: ['Ann', 'Bo'],
@@ -1105,6 +1123,8 @@ describe('Practice pages', () => {
     assert.ok(!page.shows('finish'))
     await page.miss(3)
     assert.equal(page.text('msg'), 'Player 1: no doubles, lost 2')
+    assert.equal(page.texts(page.get('scores').children[0])[2], 'avg 0.0 doubles')
+    assert.equal(page.texts(page.get('scores').children[1])[2], 'avg –')
     assert.equal(page.text('avgNote'), 'avg = doubles per three darts')
   })
   test('the checkout ladder counts down and suggests finishes', async () => {

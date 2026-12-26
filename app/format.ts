@@ -125,16 +125,35 @@ export function averageUnit(g: Game, texts: Texts) {
   if (g.mode === 'cricket') {
     return texts.averageMarks
   }
+  if (g.mode === 'half') {
+    return texts.averageOnTarget
+  }
   return g.mode === 'bobs' || g.mode === 'clock' ? texts.averageDoubles : texts.averagePoints
+}
+/** The same in one word, to stand beside the average; empty for points, which need no explaining. */
+export function shortUnit(g: Game, texts: Texts) {
+  if (g.mode === 'cricket') {
+    return texts.averageMarksShort
+  }
+  return g.mode === 'bobs' || g.mode === 'clock' ? texts.averageDoublesShort : ''
+}
+
+/** Whether a player with this many points has yet to hit the double that starts the scoring. */
+export function isNotIn(g: Game, earned: number) {
+  return g.doubleIn === true && startScoreOf(g) !== undefined && earned === 0
 }
 /** Points per three darts from sums, for figures `averageOf` doesn't have. */
 export function averageFrom(points: number, thrown: number, texts: Texts) {
   return localNumber(average(points, thrown), texts)
 }
 
-/** A player's average per three darts, with the language's decimal separator. */
-export function averageOf(s: GameState, i: number, texts: Texts) {
-  return localNumber(averageText(s, i), texts)
+/** Whether a player has an average: they threw, and are in where that takes a double. */
+export function hasAverage(g: Game, s: GameState, i: number) {
+  return s.thrown[i] > 0 && !isNotIn(g, s.earned[i])
+}
+/** A player's average per three darts, with the language's decimal separator; a dash without one. */
+export function averageOf(g: Game, s: GameState, i: number, texts: Texts) {
+  return hasAverage(g, s, i) ? localNumber(averageText(s, i), texts) : '–'
 }
 export function localNumber(value: string, texts: Texts) {
   return value.replace('.', texts.decimal)
@@ -204,7 +223,10 @@ function bold(text: string) {
 
 /** The figures worth telling others, without those that are empty. */
 function highlights(g: Game, s: GameState, i: number, texts: Texts) {
-  let parts = s.thrown[i] === 0 ? [] : [texts.average(averageOf(s, i, texts))]
+  let parts: string[] = []
+  if (hasAverage(g, s, i)) {
+    parts.push(joinText([texts.average(averageOf(g, s, i, texts)), shortUnit(g, texts)], ' '))
+  }
   if (startScoreOf(g) !== undefined) {
     let { bestFinish, bestLeg, full180 } = x01Stats([{ game: g, i }])
     if (full180 > 0) {
