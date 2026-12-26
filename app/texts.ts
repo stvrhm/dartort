@@ -47,6 +47,7 @@ const en = {
     `${hits} ${hits === 1 ? 'mark' : 'marks'}, ${points} points`,
   marksScoredCutThroat: (hits: number, points: number) =>
     `${hits} ${hits === 1 ? 'mark' : 'marks'}, gave away ${points} points`,
+  menu: 'Menu',
   miss: 'Miss',
   moveEarlier: (who: string) => `Move ${who} earlier`,
   moveLater: (who: string) => `Move ${who} later`,
@@ -163,6 +164,7 @@ const de: Texts = {
   markCount: (hits, needed) => `${hits} von ${needed}`,
   marksScored: (hits, points) => `${hits} Treffer, ${punkte(points)}`,
   marksScoredCutThroat: (hits, points) => `${hits} Treffer, ${punkte(points)} für Gegner`,
+  menu: 'Menü',
   miss: 'Daneben',
   moveEarlier: (who) => `${who} nach vorne`,
   moveLater: (who) => `${who} nach hinten`,
