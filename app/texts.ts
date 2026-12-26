@@ -42,6 +42,9 @@ const en = {
   decimal: '.',
   delete: 'Delete',
   deleteConfirm: 'Delete this saved game? It will no longer count in the all-time leaderboard.',
+  /** For search engines; the title is `title`. */
+  description:
+    'Free darts scorer for up to 10 players. Click the board to score 301 to 1001, Cricket or Half-it in legs and sets, practice alone or play the computer.',
   doubleIn: 'double in',
   doubleInHint: 'Scoring starts with a double or bullseye',
   doubleOut: 'double out',
@@ -115,6 +118,11 @@ const en = {
   playersFull: (count: number) => `Maximum ${count} players`,
   playersHint: 'In throwing order',
   pointsColumn: 'Pts',
+  /** What a chat shows for a link to the site, beside its picture. */
+  previewDescription:
+    'Click the board to score 301, Cricket and more for up to 10 players, or practice alone.',
+  previewImage: 'The Dartort logo beside a dartboard',
+  previewTitle: 'Dartort – darts scorer',
   removePlayer: (number: number) => `Remove player ${number}`,
   restart: 'Restart',
   restartConfirm: 'Restart this game? Its scores will be cleared.',
@@ -236,6 +244,8 @@ const de: Texts = {
   delete: 'Löschen',
   deleteConfirm:
     'Dieses gespeicherte Spiel löschen? Es zählt dann nicht mehr für die ewige Rangliste.',
+  description:
+    'Kostenloser Darts-Zähler für bis zu 10 Spieler. Klicke auf die Scheibe und zähle 301 bis 1001, Cricket oder Half-it in Legs und Sätzen, allein oder gegen den Computer.',
   doubleIn: 'Double in',
   doubleInHint: 'Punkte zählen erst ab einem Double oder Bullseye',
   doubleOut: 'Double out',
@@ -302,6 +312,10 @@ const de: Texts = {
   playersFull: (count) => `Maximal ${count} Spieler`,
   playersHint: 'In Wurfreihenfolge',
   pointsColumn: 'Pkt.',
+  previewDescription:
+    'Klicke auf die Scheibe und zähle 301, Cricket und mehr für bis zu 10 Spieler, oder übe allein.',
+  previewImage: 'Das Dartort-Logo neben einer Dartscheibe',
+  previewTitle: 'Dartort – Darts-Zähler',
   removePlayer: (number) => `Spieler ${number} entfernen`,
   restart: 'Neu starten',
   restartConfirm: 'Dieses Spiel neu starten? Alle Punkte werden gelöscht.',

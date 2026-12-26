@@ -1,4 +1,5 @@
 import type { Handle } from 'remix/component'
+import { addressLanguage } from '../address.ts'
 import { shareText } from '../format.ts'
 import { stateOf } from '../rules.ts'
 import type { Game } from '../rules.ts'
@@ -19,7 +20,7 @@ const SHARE_NOTE_MS = 4000
 export function App(
   handle: Handle<{ readonly storage: Storage; readonly languages: readonly string[] }>,
 ) {
-  let store = new Store(handle.props.storage, handle.props.languages)
+  let store = new Store(handle.props.storage, handle.props.languages, addressLanguage())
   function showTitle() {
     document.documentElement.lang = store.language
     let { texts } = store

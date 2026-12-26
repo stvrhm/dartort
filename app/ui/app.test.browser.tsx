@@ -257,6 +257,41 @@ describe('Language', () => {
     assert.equal(page.get<HTMLSelectElement>('language').value, 'de')
     assert.equal(page.saved().games.length, 1)
   })
+  test('the address of a language comes before the chosen one, and does not change it', async () => {
+    let page = openPage({ languages: ['en'], path: '/de/' })
+    assert.equal(document.documentElement.lang, 'de')
+    await page.start()
+    await page.hit('Triple 20')
+    page.env.path = undefined
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'en') // Only the browser's
+    await page.click('newGame')
+    await page.select('language', 'en')
+    page.env.path = '/de/'
+    page = page.reload()
+    assert.equal(document.documentElement.lang, 'de')
+    await page.goTo('linkNew')
+    await page.start() // Saves
+    page.env.path = undefined
+    page.reload()
+    assert.equal(document.documentElement.lang, 'en') // Still the chosen one
+  })
+  test('switching the language moves to its address and keeps what was typed', async () => {
+    let page = openPage({ hash: '#', path: '/de/' })
+    await page.rename(0, 'Ann')
+    await page.select('language', 'en')
+    assert.equal(location.pathname, '/en/')
+    assert.equal(document.documentElement.lang, 'en')
+    assert.equal(page.players()[0].input.value, 'Ann')
+    await page.goTo('linkSaved')
+    await page.select('language', 'de')
+    assert.equal(location.pathname + location.hash, '/de/#saved-games')
+
+    page = openPage()
+    let { pathname } = location
+    await page.select('language', 'de')
+    assert.equal(location.pathname, pathname) // `/` serves every language
+  })
   test('an unknown saved language falls back to the browser', () => {
     openPage({
       languages: ['de'],
