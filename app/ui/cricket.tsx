@@ -18,7 +18,29 @@ function numberName(n: number, texts: Texts) {
   return n === BULL ? texts.bull : String(n)
 }
 
-/** The current player's numbers, and what they still need to win. */
+interface NumberProps {
+  readonly s: CricketState
+  readonly n: number
+  readonly cutThroat: boolean
+  readonly texts: Texts
+}
+/** How the current player stands on a number, in marks and words. */
+export function numberStatus({ s, n, cutThroat, texts }: NumberProps) {
+  let hits = s.marks[s.player][n]
+  let status = cricketStatus(s, s.player, n)
+  let left = HITS_TO_CLOSE - hits
+  let [state, spoken] = {
+    done: [texts.statusDone, texts.statusDoneSpoken],
+    open: [texts.statusOpen(left), texts.statusOpenSpoken(left)],
+    scoring: [
+      `+${n}`,
+      cutThroat ? texts.statusScoringSpokenCutThroat(n) : texts.statusScoringSpoken(n),
+    ],
+  }[status]
+  return { mark: MARKS[hits], name: numberName(n, texts), spoken, state, status }
+}
+
+/** The current player's numbers. */
 export function Tally(
   handle: Handle<{
     readonly s: CricketState
@@ -28,48 +50,34 @@ export function Tally(
 ) {
   return () => {
     let { s, cutThroat, texts } = handle.props
-    let p = s.player
-    let { numbers, points } = cricketNeeds(s, p, cutThroat)
-    let steps: string[] = []
-    if (numbers > 0) {
-      steps.push(texts.closeMore(numbers))
-    }
-    if (points > 0) {
-      steps.push(texts.makeUp(points))
-    }
     return (
-      <>
-        <div id="tally" role="list" aria-label={texts.tally}>
-          {CRICKET_NUMBERS.map((n) => {
-            let hits = s.marks[p][n]
-            let status = cricketStatus(s, p, n)
-            let left = HITS_TO_CLOSE - hits
-            let [state, spoken] = {
-              done: [texts.statusDone, texts.statusDoneSpoken],
-              open: [texts.statusOpen(left), texts.statusOpenSpoken(left)],
-              scoring: [
-                `+${n}`,
-                cutThroat ? texts.statusScoringSpokenCutThroat(n) : texts.statusScoringSpoken(n),
-              ],
-            }[status]
-            return (
-              <div
-                key={n}
-                class={status}
-                role="listitem"
-                aria-label={`${numberName(n, texts)}: ${spoken}`}
-              >
-                <span class="num">{numberName(n, texts)}</span>
-                <span class="mark">{MARKS[hits]}</span>
-                <span class="state">{state}</span>
-              </div>
-            )
-          })}
-        </div>
-        <p id="need">{s.winners ? '' : texts.toWin(steps)}</p>
-      </>
+      <div id="tally" role="list" aria-label={texts.tally}>
+        {CRICKET_NUMBERS.map((n) => {
+          let { mark, name, spoken, state, status } = numberStatus({ cutThroat, n, s, texts })
+          return (
+            <div key={n} class={status} role="listitem" aria-label={`${name}: ${spoken}`}>
+              <span class="num">{name}</span>
+              <span class="mark">{mark}</span>
+              <span class="state">{state}</span>
+            </div>
+          )
+        })}
+      </div>
     )
   }
+}
+
+/** What the current player still needs to win. */
+export function needText(s: CricketState, cutThroat: boolean, texts: Texts) {
+  let { numbers, points } = cricketNeeds(s, s.player, cutThroat)
+  let steps: string[] = []
+  if (numbers > 0) {
+    steps.push(texts.closeMore(numbers))
+  }
+  if (points > 0) {
+    steps.push(texts.makeUp(points))
+  }
+  return s.winners ? '' : texts.toWin(steps)
 }
 
 /** Everyone's marks and points. */

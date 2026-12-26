@@ -504,6 +504,30 @@ describe('Number pad', () => {
     assert.deepEqual(pressed(page), ['Treble'])
     assert.equal(lit(page), 20)
   })
+  test('Cricket has a button for every dart that counts, and shows the marks', async () => {
+    let page = openPage({ phone: true })
+    function status(n: string) {
+      let groups = [...page.get('pad').querySelectorAll('.number')]
+      return groups.find((group) => group.querySelector('.num')!.textContent === n)!
+    }
+    await page.start('cricket')
+    assert.ok(!page.shows('tally'))
+    assert.equal(page.text('msg'), 'Any other number is a miss.')
+    assert.equal(page.text('need'), 'To win: close 7 more')
+    assert.equal(lit(page), 20)
+    assert.equal(status('20').getAttribute('aria-label'), '20: 3 more to close')
+    await page.tap('T20', 'D19')
+    assert.equal(status('20').querySelector('.mark')!.textContent, 'Ⓧ')
+    assert.equal(status('20').getAttribute('aria-label'), '20: closed, each hit scores 20')
+    assert.equal(status('19').getAttribute('aria-label'), '19: 1 more to close')
+    await page.tap('Bull 50')
+    assert.deepEqual(page.saved().games[0].throws, [T20, T(19, 2), T(25, 2)])
+    await page.tap('T20')
+    assert.equal(lit(page), 17) // Everyone has closed 20
+    await page.click('entry')
+    assert.ok(page.shows('tally'))
+    assert.equal(page.text('need'), 'To win: close 6 more')
+  })
   test('numbers have full names for screen readers', async () => {
     let page = openPage({ languages: ['de'], phone: true })
     await page.start()
