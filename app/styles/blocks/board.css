@@ -4,7 +4,6 @@
   inline-size: 100%;
   max-inline-size: min(100%, var(--board-size));
   margin-inline: auto;
-  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
 }
