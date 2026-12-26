@@ -36,35 +36,25 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
             <img src="/logos/fadenkreuz/wordmark.svg" width="137" height="35" alt="Dartort" />
           </a>
         </h1>
-        <div mix={cluster('var(--spacing-s)')}>
-          <nav mix={cluster('var(--spacing-3xs)')}>
-            <a id="linkNew" href={HREFS.new} aria-current={page === 'new' ? 'page' : undefined}>
-              {texts.newGame}
-            </a>
-            <a
-              id="linkSaved"
-              href={HREFS.saved}
-              aria-current={page === 'saved' ? 'page' : undefined}
-            >
-              {texts.savedGames}
-            </a>
-            <a
-              id="linkLeaderboard"
-              href={HREFS.leaderboard}
-              aria-current={page === 'leaderboard' ? 'page' : undefined}
-            >
-              {texts.leaderboard}
-            </a>
-            <a
-              id="linkStats"
-              href={HREFS.stats}
-              aria-current={page === 'stats' ? 'page' : undefined}
-            >
-              {texts.statsPage}
-            </a>
-          </nav>
-          <LanguageSwitch store={store} />
-        </div>
+        <nav mix={cluster('var(--spacing-3xs)')}>
+          <a id="linkNew" href={HREFS.new} aria-current={page === 'new' ? 'page' : undefined}>
+            {texts.newGame}
+          </a>
+          <a id="linkSaved" href={HREFS.saved} aria-current={page === 'saved' ? 'page' : undefined}>
+            {texts.savedGames}
+          </a>
+          <a
+            id="linkLeaderboard"
+            href={HREFS.leaderboard}
+            aria-current={page === 'leaderboard' ? 'page' : undefined}
+          >
+            {texts.leaderboard}
+          </a>
+          <a id="linkStats" href={HREFS.stats} aria-current={page === 'stats' ? 'page' : undefined}>
+            {texts.statsPage}
+          </a>
+        </nav>
+        <LanguageSwitch store={store} />
       </header>
     )
   }

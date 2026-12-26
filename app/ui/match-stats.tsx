@@ -10,7 +10,13 @@ export function MatchStats(
 ) {
   return () => {
     let { game, language, texts } = handle.props
-    let columns = [texts.playerColumn, texts.firstNine, texts.checkouts, texts.bestFinish, '180']
+    let columns = [
+      texts.playerColumn,
+      texts.firstNine,
+      texts.checkoutShort,
+      texts.finishShort,
+      '180',
+    ]
     return (
       <table id="matchStats">
         <thead>

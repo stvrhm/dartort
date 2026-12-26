@@ -1,4 +1,18 @@
-/* The logo, and the links to the pages beside the language switch. */
+/* The logo, the links to the pages and the language switch. */
+#header h1 {
+  margin-inline-end: auto;
+}
+
+/* Where they don't fit in one row, the links go below the other two. */
+@media (width < 56rem) {
+  #header nav {
+    order: 1;
+    inline-size: 100%;
+    /* Lines the first link's text up with the logo. */
+    margin-inline-start: calc(-1 * var(--spacing-xs));
+  }
+}
+
 .logo {
   border-radius: 23%;
 }

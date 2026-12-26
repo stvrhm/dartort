@@ -950,7 +950,7 @@ describe('Statistics page', () => {
   })
   test('says so when there is nothing yet', () => {
     let page = openPage({ hash: '#stats' })
-    assert.ok(page.text('stats').includes('No finished games yet.'))
+    assert.ok(page.text('statsCard').includes('No finished games yet.'))
   })
 })
 
