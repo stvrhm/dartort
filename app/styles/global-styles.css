@@ -1,6 +1,8 @@
 /* How plain elements look, and the few classes used all over. */
 :root {
   color-scheme: dark;
+  /* Quick taps on the board or buttons must not zoom the page. Pinching still does. */
+  touch-action: manipulation;
 }
 
 body {
