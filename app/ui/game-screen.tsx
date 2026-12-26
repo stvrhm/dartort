@@ -24,14 +24,15 @@ import {
   stateOf,
 } from '../rules.ts'
 import type { CricketState, Dart, Game, GameState } from '../rules.ts'
-import type { Store } from '../store.ts'
+import type { Entry, Store } from '../store.ts'
 import type { Texts } from '../texts.ts'
 import { Board } from './board.tsx'
 import { MarksTable, Tally } from './cricket.tsx'
 import type { ListedPlayer } from './cricket.tsx'
-import { cluster, flow, grid, repel } from './cube/compositions.ts'
+import { cluster, flow, repel } from './cube/compositions.ts'
 import { goTo } from './header.tsx'
 import { MatchStats } from './match-stats.tsx'
+import { Pad, isPhone } from './pad.tsx'
 import { canKeepAwake } from '../wake-lock.ts'
 
 /** Time to read each of the computer's darts. */
@@ -46,6 +47,10 @@ interface StateProps {
   readonly game: Game
   readonly s: GameState
   readonly texts: Texts
+}
+interface NowProps extends StateProps {
+  /** Darts are entered on the number pad, not the board. */
+  readonly usesPad: boolean
 }
 
 function isCricket(s: GameState): s is CricketState {
@@ -106,12 +111,13 @@ function lastTurnText(game: Game, s: GameState, texts: Texts) {
   return texts.scored(total)
 }
 
-function messageText(game: Game, s: GameState, texts: Texts) {
+function messageText({ game, s, texts, usesPad }: NowProps) {
   if (s.winners) {
     return texts.gameOver
   }
   if (!s.last) {
-    return botToMove(game, s) === null ? texts.firstHint : texts.botThrows
+    let hint = usesPad ? texts.firstHintPad : texts.firstHint
+    return botToMove(game, s) === null ? hint : texts.botThrows
   }
   let name = game.names[s.last.player]
   if (s.last.won !== undefined) {
@@ -155,7 +161,7 @@ function matchText(game: Game, s: GameState, texts: Texts) {
 }
 
 /** Whose turn it is, their score and darts, and what to aim for. */
-function Now(handle: Handle<StateProps>) {
+function Now(handle: Handle<NowProps>) {
   return () => {
     let { game, s, texts } = handle.props
     let target = targetText(game, s, texts)
@@ -181,7 +187,7 @@ function Now(handle: Handle<StateProps>) {
         {isCricket(s) && <Tally s={s} cutThroat={game.cutThroat === true} texts={texts} />}
         {countsDown && <Finishes game={game} s={s} texts={texts} />}
         <p id="msg" aria-live="polite">
-          {messageText(game, s, texts)}
+          {messageText(handle.props)}
         </p>
       </section>
     )
@@ -314,6 +320,8 @@ function Side(handle: Handle<GameProps & StateProps>) {
 
 export function GameScreen(handle: Handle<GameProps>) {
   let { store, share } = handle.props
+  // Asked once, so turning or resizing the screen never swaps them in the middle of a turn.
+  let usual: Entry = isPhone() ? 'pad' : 'board'
 
   return () => {
     let { game } = handle.props
@@ -328,18 +336,20 @@ export function GameScreen(handle: Handle<GameProps>) {
         signal.addEventListener('abort', () => clearTimeout(timer))
       })
     }
+    let usesPad = (store.entry ?? usual) === 'pad'
+    let Input = usesPad ? Pad : Board
     return (
       <div id="game" class={over ? 'over' : ''}>
-        <Now game={game} s={s} texts={texts} />
+        <Now game={game} s={s} texts={texts} usesPad={usesPad} />
         <section id="boardArea" mix={flow('var(--spacing-s)')}>
-          <Board
+          <Input
             texts={texts}
             over={over}
             waiting={waiting}
             counts={(t) => countsNow(s, t)}
             hit={(n, m) => store.hit(n, m)}
           />
-          <div id="controls" mix={grid({ gutter: 'var(--spacing-xs)', minItemSize: '8rem' })}>
+          <div id="controls">
             <button
               type="button"
               id="miss"
@@ -355,6 +365,13 @@ export function GameScreen(handle: Handle<GameProps>) {
               mix={on('click', () => store.undo())}
             >
               {texts.undo}
+            </button>
+            <button
+              type="button"
+              id="entry"
+              mix={on('click', () => store.setEntry(usesPad ? 'board' : 'pad'))}
+            >
+              {usesPad ? texts.boardShort : texts.pad}
             </button>
           </div>
         </section>

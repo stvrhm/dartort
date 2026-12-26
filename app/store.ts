@@ -20,6 +20,8 @@ export interface Settings {
   readonly legs: number
   readonly sets: number
 }
+/** What darts are entered on: the drawn board or the number pad. */
+export type Entry = 'board' | 'pad'
 const DEFAULT_BOT_AVERAGE = 50
 export interface Player {
   readonly id: number
@@ -35,6 +37,8 @@ interface Saved extends Partial<Settings> {
   /** For each name, the average a computer plays at. */
   readonly bots?: readonly (number | null)[]
   readonly keepAwake?: boolean
+  /** Missing until the player chooses one; the size of the screen decides then. */
+  readonly entry?: Entry | null
   /** Missing until the player chooses one; the browser's language is used then. */
   readonly language?: Language
   readonly games?: readonly Game[]
@@ -70,6 +74,8 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   muted = false
   /** Keep the screen on during a game. */
   keepAwake = true
+  /** What the player chose to enter darts on; null until then. */
+  entry: Entry | null = null
   language: Language
   /** List players by rank instead of throwing order. */
   showRanking = false
@@ -114,6 +120,9 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     }
     this.muted = data.muted === true
     this.keepAwake = data.keepAwake !== false
+    if (data.entry === 'board' || data.entry === 'pad') {
+      this.entry = data.entry
+    }
     if (isLanguage(data.language)) {
       this.#chosenLanguage = data.language
     }
@@ -144,6 +153,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
           ...this.settings,
           bots: this.players.map((p) => p.bot),
           current: this.game ? this.games.indexOf(this.game) : -1,
+          entry: this.entry,
           games: this.games,
           keepAwake: this.keepAwake,
           language: this.#chosenLanguage,
@@ -305,6 +315,10 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   toggleRanking() {
     this.showRanking = !this.showRanking
     this.#changed()
+  }
+  setEntry(entry: Entry) {
+    this.entry = entry
+    this.#save()
   }
   toggleKeepAwake() {
     this.keepAwake = !this.keepAwake
