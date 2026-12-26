@@ -9,9 +9,10 @@ Taken over from mundpropaganda-remixed, cut down to what this app needs.
 - `app/stats.ts`: the leaderboard and the players' statistics, worked out from saved games.
 - `app/bot.ts`: the computer opponent: what it aims at and where its darts land.
 - `app/store.ts`: the app's data and every action on it. Data is replaced, never changed in place. Components listen for `change`.
+- `app/address.ts`: the language in the page's address, `/de/` or `/en/`.
 - `app/texts.ts`: every word on screen, in German and English. New text goes there in both languages.
 - `app/format.ts`: turns games and results into those words.
-- `app/ui/`: one file per part of the screen. `app.tsx` puts them together. The pages (new game, saved games, leaderboard, statistics) are `#` addresses, listed in `header.tsx`, so the site stays one HTML file.
+- `app/ui/`: one file per part of the screen. `app.tsx` puts them together. The pages (new game, saved games, leaderboard, statistics) are `#` addresses, listed in `header.tsx`. The only HTML pages are `/`, `/de/` and `/en/`, all made from `index.html` (`PAGES` in `scripts/assets.ts`).
 - `app/ui/cube/compositions.ts`: the layout helpers.
 - `app/styles/`: `app.css` is the entry and sets the layer order; `theme.css` has the design tokens, `compositions/` the layouts and `blocks/` one file per part of the screen.
 - `public/`: files served unchanged.
