@@ -59,6 +59,7 @@ const en = {
   finishShort: 'Finish',
   finishWith: 'Finish on',
   firstHint: 'Click the board where the dart landed.',
+  firstHintCricketPad: 'Any other number is a miss.',
   firstHintPad: 'For a double or treble, tap that first.',
   firstNine: 'First 9 avg',
   firstTo: (legs: number, sets: number) =>
@@ -262,6 +263,7 @@ const de: Texts = {
   finishShort: 'Finish',
   finishWith: 'Beenden mit',
   firstHint: 'Klicke auf die Stelle, die der Dart getroffen hat.',
+  firstHintCricketPad: 'Jede andere Zahl ist daneben.',
   firstHintPad: 'Double oder Triple zuerst antippen.',
   firstNine: 'Ø erste 9',
   firstTo: (legs, sets) =>

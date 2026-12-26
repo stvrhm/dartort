@@ -27,7 +27,8 @@ import type { CricketState, Dart, Game, GameState } from '../rules.ts'
 import type { Entry, Store } from '../store.ts'
 import type { Texts } from '../texts.ts'
 import { Board } from './board.tsx'
-import { MarksTable, Tally } from './cricket.tsx'
+import { CricketPad } from './cricket-pad.tsx'
+import { MarksTable, Tally, needText } from './cricket.tsx'
 import type { ListedPlayer } from './cricket.tsx'
 import { cluster, flow, repel } from './cube/compositions.ts'
 import { goTo } from './header.tsx'
@@ -111,13 +112,20 @@ function lastTurnText(game: Game, s: GameState, texts: Texts) {
   return texts.scored(total)
 }
 
-function messageText({ game, s, texts, usesPad }: NowProps) {
+function firstHint({ s, texts, usesPad }: NowProps) {
+  if (!usesPad) {
+    return texts.firstHint
+  }
+  return isCricket(s) ? texts.firstHintCricketPad : texts.firstHintPad
+}
+
+function messageText(props: NowProps) {
+  let { game, s, texts } = props
   if (s.winners) {
     return texts.gameOver
   }
   if (!s.last) {
-    let hint = usesPad ? texts.firstHintPad : texts.firstHint
-    return botToMove(game, s) === null ? hint : texts.botThrows
+    return botToMove(game, s) === null ? firstHint(props) : texts.botThrows
   }
   let name = game.names[s.last.player]
   if (s.last.won !== undefined) {
@@ -163,7 +171,8 @@ function matchText(game: Game, s: GameState, texts: Texts) {
 /** Whose turn it is, their score and darts, and what to aim for. */
 function Now(handle: Handle<NowProps>) {
   return () => {
-    let { game, s, texts } = handle.props
+    let { game, s, texts, usesPad } = handle.props
+    let cutThroat = game.cutThroat === true
     let target = targetText(game, s, texts)
     let match = matchText(game, s, texts)
     let countsDown = startScoreOf(game) !== undefined || game.mode === 'ladder'
@@ -184,7 +193,9 @@ function Now(handle: Handle<NowProps>) {
             <span key={i}>{i < s.darts.length ? dartLabel(s.darts[i], texts) : '–'}</span>
           ))}
         </div>
-        {isCricket(s) && <Tally s={s} cutThroat={game.cutThroat === true} texts={texts} />}
+        {/* The Cricket pad shows the same marks. */}
+        {isCricket(s) && !usesPad && <Tally s={s} cutThroat={cutThroat} texts={texts} />}
+        {isCricket(s) && <p id="need">{needText(s, cutThroat, texts)}</p>}
         {countsDown && <Finishes game={game} s={s} texts={texts} />}
         <p id="msg" aria-live="polite">
           {messageText(handle.props)}
@@ -338,17 +349,22 @@ export function GameScreen(handle: Handle<GameProps>) {
     }
     let usesPad = (store.entry ?? usual) === 'pad'
     let Input = usesPad ? Pad : Board
+    let input = {
+      counts: (t: Dart) => countsNow(s, t),
+      hit: (n: number, m: number) => store.hit(n, m),
+      over,
+      texts,
+      waiting,
+    }
     return (
       <div id="game" class={over ? 'over' : ''}>
         <Now game={game} s={s} texts={texts} usesPad={usesPad} />
         <section id="boardArea" mix={flow('var(--spacing-s)')}>
-          <Input
-            texts={texts}
-            over={over}
-            waiting={waiting}
-            counts={(t) => countsNow(s, t)}
-            hit={(n, m) => store.hit(n, m)}
-          />
+          {usesPad && isCricket(s) ? (
+            <CricketPad s={s} cutThroat={game.cutThroat === true} {...input} />
+          ) : (
+            <Input {...input} />
+          )}
           <div id="controls">
             <button
               type="button"

@@ -5,8 +5,8 @@ import { BOARD_NUMBERS, BULL } from '../rules.ts'
 import type { Dart } from '../rules.ts'
 import type { Texts } from '../texts.ts'
 
-const DOUBLE = 2
-const TREBLE = 3
+export const DOUBLE = 2
+export const TREBLE = 3
 const NUMBERS = BOARD_NUMBERS.toSorted((a, b) => a - b)
 
 /** Touch screens too small to hit the board's rings, upright or on their side. */
