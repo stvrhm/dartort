@@ -15,6 +15,8 @@ export interface Env {
     clipboard?: { writeText: (text: string) => Promise<void> }
   }
   AudioContext?: unknown
+  /** Pretends to be a phone. */
+  phone?: boolean
   /** The page to open, such as `#leaderboard`; the new game page if missing. */
   hash?: string
   /** The address's path, such as `/de/`; the test runner's own if missing. */
@@ -24,6 +26,8 @@ export type Page = ReturnType<typeof openPage>
 
 /** Has no language in it, so the app behaves as on `/`. */
 const RUNNER_PATH = location.pathname + location.search
+
+const realMatchMedia = window.matchMedia.bind(window)
 
 let closeLast: (() => void) | undefined
 
@@ -36,6 +40,8 @@ export function openPage(options: Partial<Env> = {}) {
     storage: options.storage ?? {},
   })
   window.confirm = () => env.confirm()
+  window.matchMedia = (query) =>
+    Object.defineProperty(realMatchMedia(query), 'matches', { value: env.phone === true })
   Object.assign(window, { AudioContext: env.AudioContext })
   for (let name of ['share', 'clipboard'] as const) {
     Object.defineProperty(navigator, name, { configurable: true, get: () => env.navigator[name] })
@@ -165,6 +171,13 @@ export function openPage(options: Partial<Env> = {}) {
     async start(mode: Mode = '301') {
       await page.chooseMode(mode)
       await press(get('setup').querySelector('.primary')!)
+    },
+    /** Presses buttons of the number pad, by the text on them. */
+    async tap(...labels: string[]) {
+      for (let label of labels) {
+        let buttons = [...get('pad').querySelectorAll('button')]
+        await press(buttons.find((button) => button.textContent === label)!)
+      }
     },
     text: (id: string) => get(id).textContent,
     texts,

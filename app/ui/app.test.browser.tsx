@@ -444,6 +444,77 @@ describe('Playing', () => {
   })
 })
 
+describe('Number pad', () => {
+  function pressed(page: Page) {
+    return [...page.get('pad').querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent)
+  }
+  function lit(page: Page) {
+    return page.get('pad').querySelectorAll('.key:not(.off)').length
+  }
+
+  test('a double or treble is chosen first and holds for one dart', async () => {
+    let page = openPage({ phone: true })
+    await page.start()
+    assert.equal(page.text('msg'), 'For a double or treble, tap that first.')
+    await page.tap('Treble', 'T20')
+    assert.deepEqual(pressed(page), [])
+    await page.tap('20', 'Double', 'Treble', 'Treble', '5')
+    assert.deepEqual(page.saved().games[0].throws, [T20, T(20), T(5)])
+    await page.tap('Double', '25', 'Bull 50')
+    await page.miss()
+    assert.deepEqual(page.saved().games[0].throws.slice(3), [T(25), T(25, 2), MISS])
+    await page.click('undo')
+    assert.equal(page.text('nowScore'), '226')
+  })
+  test('phones start with it, other screens with the board, and the choice is kept', async () => {
+    let page = openPage()
+    await page.start()
+    assert.ok(page.shows('board') && !page.shows('pad'))
+    assert.equal(page.text('entry'), 'Number pad')
+    await page.click('entry')
+    assert.ok(page.shows('pad') && !page.shows('board'))
+    page = page.reload()
+    assert.ok(page.shows('pad'))
+
+    page = openPage({ phone: true })
+    await page.start()
+    assert.ok(page.shows('pad'))
+    assert.equal(page.text('entry'), 'Board')
+    await page.click('entry')
+    page = page.reload()
+    assert.ok(page.shows('board'))
+    await page.hit('Treble 20')
+    assert.equal(page.text('nowScore'), '241')
+  })
+  test('chooses double or treble by itself when nothing else counts', async () => {
+    let page = openPage({ phone: true })
+    await page.start('half')
+    assert.equal(lit(page), 1)
+    await page.tap('Double')
+    assert.equal(lit(page), 1)
+    await page.miss(12)
+    assert.equal(page.text('target'), 'Round 3 of 9: Any double')
+    assert.deepEqual(pressed(page), ['Double'])
+    assert.equal(lit(page), 21)
+    await page.tap('Double', '5')
+    assert.deepEqual(page.saved().games[0].throws.at(-1), T(5))
+    assert.deepEqual(pressed(page), ['Double'])
+    await page.miss(17)
+    assert.equal(page.text('target'), 'Round 6 of 9: Any treble')
+    assert.deepEqual(pressed(page), ['Treble'])
+    assert.equal(lit(page), 20)
+  })
+  test('numbers have full names for screen readers', async () => {
+    let page = openPage({ languages: ['de'], phone: true })
+    await page.start()
+    await page.tap('Triple')
+    let keys = [...page.get('pad').querySelectorAll('.key')]
+    let names = keys.map((key) => key.getAttribute('aria-label'))
+    assert.equal(names.length, 22)
+    assert.deepEqual(names.slice(-3), ['Triple 20', 'Single Bull, 25', 'Bullseye, 50'])
+  })
+})
+
 describe('Cricket page', () => {
   test('shows marks and dims numbers everyone has closed', async () => {
     let page = openPage()

@@ -22,6 +22,7 @@ const en = {
   bestFinish: 'Best finish',
   bestLeg: 'Best leg',
   board: 'Dartboard',
+  boardShort: 'Board',
   botAverages: 'Average per three darts',
   botLevel: (name: string) => `Average of ${name}`,
   botName: (level: number) => `Computer ${level}`,
@@ -58,6 +59,7 @@ const en = {
   finishShort: 'Finish',
   finishWith: 'Finish on',
   firstHint: 'Click the board where the dart landed.',
+  firstHintPad: 'For a double or treble, tap that first.',
   firstNine: 'First 9 avg',
   firstTo: (legs: number, sets: number) =>
     sets === 1
@@ -109,6 +111,7 @@ const en = {
   outHint:
     'With double out, the last dart must be a double or bullseye. Master out also allows a treble.',
   outerBull: 'Outer bull, 25',
+  pad: 'Number pad',
   playAgain: 'Play again',
   player: (number: number) => `Player ${number}`,
   playerColumn: 'Player',
@@ -223,6 +226,7 @@ const de: Texts = {
   bestFinish: 'Höchstes Finish',
   bestLeg: 'Bestes Leg',
   board: 'Dartscheibe',
+  boardShort: 'Scheibe',
   botAverages: 'Durchschnitt pro drei Darts',
   botLevel: (name) => `Durchschnitt von ${name}`,
   botName: (level) => `Computer ${level}`,
@@ -258,6 +262,7 @@ const de: Texts = {
   finishShort: 'Finish',
   finishWith: 'Beenden mit',
   firstHint: 'Klicke auf die Stelle, die der Dart getroffen hat.',
+  firstHintPad: 'Double oder Triple zuerst antippen.',
   firstNine: 'Ø erste 9',
   firstTo: (legs, sets) =>
     sets === 1
@@ -303,6 +308,7 @@ const de: Texts = {
   outHint:
     'Bei Double out muss der letzte Dart ein Double oder Bullseye sein. Master out erlaubt auch ein Triple.',
   outerBull: 'Single Bull, 25',
+  pad: 'Zahlenfeld',
   playAgain: 'Nochmal spielen',
   player: (number) => `Spieler ${number}`,
   playerColumn: 'Spieler',

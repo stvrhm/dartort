@@ -1,0 +1,84 @@
+/*
+  The number pad. Its buttons grow with the pad's width, but all rows together stay lower than the
+  board would be, so the buttons below keep their place.
+*/
+#pad {
+  --key-size: max(var(--control-size), min(14cqi, 0.14 * var(--board-size)));
+
+  display: grid;
+  gap: var(--spacing-2xs);
+  inline-size: 100%;
+  max-inline-size: var(--board-size);
+  margin-inline: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Bespoke: always two equal halves, however narrow. */
+#pad .multipliers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-2xs);
+}
+
+/* Bespoke: a fixed number of columns, so numbers keep their place. The bulls share the last row. */
+#pad .keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--spacing-2xs);
+}
+
+#pad button {
+  min-block-size: var(--key-size);
+  padding: 0;
+}
+
+#pad .key {
+  grid-column: span 2;
+  font-size: clamp(var(--text-step-1), 6cqi, var(--text-step-3));
+  font-weight: var(--font-weight-bold);
+}
+
+#pad .bull {
+  grid-column: span 5;
+}
+
+/* Chosen for the next dart. The numbers show it too: D20, T20. */
+#pad [aria-pressed='true'] {
+  --button-color: var(--color-solid);
+  --button-color-hover: var(--color-solid-hover);
+
+  color: var(--color-on-solid);
+}
+
+/* Doesn't count right now. */
+#pad .off {
+  opacity: 0.4;
+}
+
+#pad.over {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* A phone on its side: wider than the board would be, so the numbers need only three rows. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  #pad {
+    --key-size: var(--control-size);
+
+    max-inline-size: none;
+  }
+
+  #pad .keys {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  #pad .key {
+    grid-column: auto;
+    font-size: var(--text-step-1);
+  }
+
+  #pad .bull {
+    grid-column: span 2;
+  }
+}

@@ -23,6 +23,7 @@
   inset-block-start: var(--global-gutter);
   grid-column: 1;
   grid-row: 1 / span 3;
+  container-type: inline-size;
 }
 
 /* The page, not a container, decides here: this is the page's own layout. */
@@ -106,14 +107,31 @@
   overflow-wrap: anywhere;
 }
 
+/* Bespoke: always three in one row, so the button that swaps the board and the pad stays put. */
 #controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-xs);
   max-inline-size: var(--board-size);
   margin-inline: auto;
 }
 
 /* One line each, also in German under the small board of a phone on its side. */
 #controls button {
-  padding-inline: var(--spacing-2xs);
+  padding-inline: var(--spacing-3xs);
+  font-size: clamp(var(--text-step--1), 4.7cqi, var(--text-step-1));
+}
+
+/* A phone on its side: the board is small, so its column is wider, for the buttons and the pad. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  #game {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.5fr);
+    column-gap: var(--spacing-m);
+  }
+
+  #controls {
+    max-inline-size: none;
+  }
 }
 
 /* As tall as its button, which goes away when the game is over. */

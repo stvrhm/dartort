@@ -16,6 +16,7 @@
 @import './blocks/share-box.css' layer(blocks);
 @import './blocks/game.css' layer(blocks);
 @import './blocks/board.css' layer(blocks);
+@import './blocks/pad.css' layer(blocks);
 @import './blocks/cricket.css' layer(blocks);
 @import './blocks/stats.css' layer(blocks);
 /* Copied from cube-style-system v0.4.0 (github.com/stvrhm/cube-style-system). */
