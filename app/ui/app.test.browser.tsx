@@ -21,8 +21,13 @@ describe('Setup', () => {
       return ['doubleIn', 'out', 'cutThroat', 'legs', 'sets', 'rules'].filter(page.shows)
     }
     assert.deepEqual(visible(), ['doubleIn', 'out', 'legs', 'sets'])
+    await page.click('showRules')
+    assert.equal(page.get('showRules').getAttribute('aria-expanded'), 'true')
+    assert.deepEqual(visible(), ['doubleIn', 'out', 'legs', 'sets', 'rules'])
+    assert.ok(page.text('rules').startsWith('Everyone starts with 301'))
+    assert.ok(page.text('rules').includes('Double in: Scoring starts with'))
     await page.chooseMode('501')
-    assert.deepEqual(visible(), ['doubleIn', 'out', 'legs', 'sets'])
+    assert.ok(page.text('rules').startsWith('Everyone starts with 501'))
     await page.chooseMode('half')
     assert.deepEqual(visible(), ['rules'])
     assert.ok(page.text('rules').startsWith('Everyone starts with 40.'))
@@ -36,6 +41,28 @@ describe('Setup', () => {
       await page.chooseMode(mode)
       assert.deepEqual(visible(), ['rules'])
     }
+    await page.click('showRules')
+    assert.deepEqual(visible(), [])
+  })
+  test('shows the usual games, the others on request, and always the chosen one', async () => {
+    let page = openPage()
+    function modes() {
+      return [...page.get('mode').querySelectorAll('input')].map((input) => input.value)
+    }
+    let usual = ['301', 'cricket', 'half']
+    assert.deepEqual(modes(), usual)
+    await page.click('moreGames')
+    assert.equal(modes().length, 9)
+    await page.chooseMode('701')
+    await page.click('moreGames')
+    assert.deepEqual(modes(), [...usual, '701'])
+    await page.start('701')
+    await page.click('newGame')
+    await page.goTo('linkNew')
+    page = page.reload()
+    assert.deepEqual(modes(), [...usual, '701'])
+    await page.chooseMode('301')
+    assert.deepEqual(modes(), usual)
   })
 
   async function withNames(...names: readonly string[]) {
@@ -48,22 +75,76 @@ describe('Setup', () => {
     }
     return page
   }
-  test('arrows reorder the players and keep focus on the moved one', async () => {
+  function pointer(page: Page, type: string, target: EventTarget, clientY: number) {
+    return page.act(() =>
+      target.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientY, isPrimary: true, pointerId: 1 }),
+      ),
+    )
+  }
+  /** Moves a player's handle by this many rows, and leaves the pointer down. */
+  async function drag(page: Page, from: number, by: number) {
+    let { handle, row } = page.players()[from]
+    let y = handle.getBoundingClientRect().top
+    let end = y + by * row.getBoundingClientRect().height
+    await pointer(page, 'pointerdown', handle, y)
+    await pointer(page, 'pointermove', window, end)
+    return end
+  }
+  function press(page: Page, player: number, key: string) {
+    let { handle } = page.players()[player]
+    return page.act(() =>
+      handle.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key })),
+    )
+  }
+  test('dragging a player by the handle moves them to where they are dropped', async () => {
     let page = await withNames('A', 'B', 'C')
-    assert.ok(page.players()[0].button('↑').disabled)
-    assert.ok(page.players()[2].button('↓').disabled)
-    await page.press(page.players()[2].button('↑'))
+    let end = await drag(page, 0, 2)
+    assert.equal(page.names(), 'ABC') // Not until it is dropped
+    await pointer(page, 'pointerup', window, end)
+    assert.equal(page.names(), 'BCA')
+    await pointer(page, 'pointerup', window, await drag(page, 2, -1))
+    assert.equal(page.names(), 'BAC')
+    await pointer(page, 'pointerup', window, await drag(page, 1, -9)) // Past the end of the list
+    assert.equal(page.names(), 'ABC')
+    assert.equal(page.get('players').querySelector('[data-dragged], [style*="translate"]'), null)
+  })
+  test('a drag can be called off, and dropping does not also count as a tap', async () => {
+    let page = await withNames('A', 'B', 'C')
+    await drag(page, 0, 2)
+    await page.act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    assert.equal(page.names(), 'ABC')
+    let end = await drag(page, 0, 2)
+    await pointer(page, 'pointercancel', window, end)
+    assert.equal(page.names(), 'ABC')
+    end = await drag(page, 0, 1)
+    let { handle } = page.players()[0]
+    await page.act(() => {
+      let up = { bubbles: true, clientY: end, isPrimary: true, pointerId: 1 }
+      handle.dispatchEvent(new PointerEvent('pointerup', up))
+      handle.click()
+    })
+    assert.equal(page.names(), 'BAC')
+  })
+  test('arrow keys and taps on the handle move a player and keep focus on them', async () => {
+    let page = await withNames('A', 'B', 'C')
+    await press(page, 2, 'ArrowUp')
     assert.equal(page.names(), 'ACB')
-    assert.equal(document.activeElement, page.players()[1].button('↑'))
-    await page.press(page.players()[1].button('↑'))
+    assert.equal(document.activeElement, page.players()[1].handle)
+    assert.equal(page.players()[1].handle.getAttribute('aria-label'), 'Move C, now 2 of 3')
+    await press(page, 0, 'ArrowUp') // Already first
+    assert.equal(page.names(), 'ACB')
+    await press(page, 0, 'ArrowDown')
     assert.equal(page.names(), 'CAB')
-    assert.equal(document.activeElement, page.players()[0].button('↓')) // ↑ is disabled at the top
-    await page.press(page.players()[0].button('↓'))
+    await page.press(page.players()[1].handle)
+    assert.equal(page.names(), 'CBA')
+    await page.press(page.players()[2].handle) // From the end back to the start
     assert.equal(page.names(), 'ACB')
+    assert.equal(document.activeElement, page.players()[0].handle)
   })
   test('turns follow the chosen order, also after renaming a moved player', async () => {
     let page = await withNames('A', 'B', 'C')
-    await page.press(page.players()[2].button('↑'))
+    await press(page, 2, 'ArrowUp')
     await page.rename(1, 'D')
     await page.start()
     for (let name of ['A', 'D', 'B', 'A']) {
@@ -82,8 +163,8 @@ describe('Setup', () => {
       [...orders].toSorted((a, b) => a.localeCompare(b)),
       ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'],
     )
-    await page.press(page.players()[0].button('Remove'))
-    await page.press(page.players()[0].button('Remove'))
+    await page.press(page.players()[0].remove)
+    await page.press(page.players()[0].remove)
     assert.equal(page.names().length, 1)
     assert.ok(page.disabled('shuffle'))
   })
@@ -916,7 +997,7 @@ describe('Practice pages', () => {
 describe('Computer opponent', () => {
   test('throws by itself, and undo goes back to the last dart of a person', async () => {
     let page = openPage()
-    await page.press(page.players()[1].button('Remove'))
+    await page.press(page.players()[1].remove)
     await page.click('addBot')
     let row = page.get('players').children[1]
     assert.equal(row.querySelector('select')!.value, '50')

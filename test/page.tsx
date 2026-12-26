@@ -88,6 +88,9 @@ export function openPage(options: Partial<Env> = {}) {
     act,
     checked: (id: string) => get<HTMLInputElement>(id).checked,
     async chooseMode(mode: Mode) {
+      if (!get('mode').querySelector(`[value="${mode}"]`)) {
+        await page.click('moreGames')
+      }
       await press(get('mode').querySelector(`[value="${mode}"]`)!)
     },
     click: (id: string) => press(get(id)),
@@ -122,9 +125,10 @@ export function openPage(options: Partial<Env> = {}) {
         .join(''),
     players: () =>
       [...get('players').children].map((row) => ({
-        button: (name: '↑' | '↓' | 'Remove') =>
-          row.querySelectorAll('button')[['↑', '↓', 'Remove'].indexOf(name)],
+        handle: row.querySelector<HTMLButtonElement>('.move')!,
         input: row.querySelector('input')!,
+        remove: row.querySelector<HTMLButtonElement>('.remove')!,
+        row,
       })),
     press,
     reload: () =>

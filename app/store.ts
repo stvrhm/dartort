@@ -194,11 +194,9 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     this.players = this.players.filter((p) => p !== player)
     this.#changed()
   }
-  movePlayer(from: number, step: -1 | 1) {
-    let players = [...this.players]
-    let to = from + step
-    ;[players[from], players[to]] = [players[to], players[from]]
-    this.players = players
+  /** Moves a player to another place; those in between move up or down by one. */
+  movePlayer(from: number, to: number) {
+    this.players = this.players.toSpliced(from, 1).toSpliced(to, 0, this.players[from])
     this.#changed()
   }
   shuffle() {
