@@ -142,6 +142,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Legs and sets won, below the name; also in the Cricket table. */
+.won {
+  display: block;
+  font-size: var(--text-step-0);
+  font-weight: var(--font-weight-regular);
+}
+
 #scores .score {
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;

@@ -9,6 +9,8 @@ export interface ListedPlayer {
   readonly i: number
   readonly name: string
   readonly active: boolean
+  /** Legs and sets won; empty in a game of one leg. */
+  readonly won: string
 }
 
 const MARKS = ['', '/', 'X', 'Ⓧ']
@@ -96,10 +98,11 @@ export function MarksTable(
           </tr>
         </thead>
         <tbody>
-          {players.map(({ i, name, active }) => (
+          {players.map(({ i, name, won, active }) => (
             <tr key={i} class={active ? 'active' : ''} aria-current={active ? 'true' : undefined}>
               <th scope="row">
                 {name}
+                {won !== '' && <span class="won">{won}</span>}
                 <span class="avg">{texts.average(averageOf(s, i, texts))}</span>
               </th>
               {CRICKET_NUMBERS.map((n) => {

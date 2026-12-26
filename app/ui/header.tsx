@@ -5,22 +5,20 @@ import { cluster, repel } from './cube/compositions.ts'
 import { Icon } from './icon.tsx'
 import { LanguageSwitch } from './language-switch.tsx'
 
-export type PageName = 'new' | 'saved' | 'leaderboard'
+export type PageName = 'new' | 'saved' | 'leaderboard' | 'stats'
 
 /** Each page's address. Only the part after `#` changes, so names typed into the setup aren't lost. */
 const HREFS: Readonly<Record<PageName, string>> = {
   leaderboard: '#leaderboard',
   new: '#',
   saved: '#saved-games',
+  stats: '#stats',
 }
 
 /** The page the address asks for; the new game page unless it is another one's. */
 export function currentPage(): PageName {
-  let { hash } = location
-  if (hash === HREFS.leaderboard) {
-    return 'leaderboard'
-  }
-  return hash === HREFS.saved ? 'saved' : 'new'
+  let pages: readonly PageName[] = ['saved', 'leaderboard', 'stats']
+  return pages.find((page) => location.hash === HREFS[page]) ?? 'new'
 }
 
 export function goTo(page: PageName) {
@@ -33,7 +31,7 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
     let { page } = handle.props
     let { texts } = store
     return (
-      <header id="header" mix={repel('var(--spacing-s)', { wrap: true })}>
+      <header id="header" mix={repel('var(--spacing-s)')}>
         <h1>
           <a href={HREFS.new} mix={cluster('var(--spacing-xs)')}>
             <img class="logo" src="/logos/fadenkreuz/icon.svg" width="44" height="44" alt="" />
@@ -68,6 +66,13 @@ export function Header(handle: Handle<{ readonly store: Store; readonly page: Pa
               aria-current={page === 'leaderboard' ? 'page' : undefined}
             >
               {texts.leaderboard}
+            </a>
+            <a
+              id="linkStats"
+              href={HREFS.stats}
+              aria-current={page === 'stats' ? 'page' : undefined}
+            >
+              {texts.statsPage}
             </a>
           </nav>
           <LanguageSwitch store={store} />
