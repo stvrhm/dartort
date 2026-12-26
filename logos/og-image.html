@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  The picture chats show for a link. Screenshot it at 1200 × 630 into public/og-image-en.png, and with
+  ?de after its address into public/og-image-de.png.
+-->
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    font-weight: 200 800;
+    src: url('../public/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-wght-normal.woff2');
+  }
+  body {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    margin: 0;
+    overflow: hidden;
+    background: #14181c;
+    color: #f1f4f5;
+    font: 500 44px/1.25 'Atkinson Hyperlegible Next';
+  }
+  div {
+    position: absolute;
+    top: 50%;
+    left: 80px;
+    translate: 0 -50%;
+  }
+  img {
+    display: block;
+    width: 470px;
+    margin-bottom: 36px;
+  }
+  p {
+    margin: 0;
+  }
+  p + p {
+    margin-top: 12px;
+    color: #a9b1b8;
+    font-size: 34px;
+  }
+  svg {
+    position: absolute;
+    top: -65px;
+    left: 640px;
+    width: 760px;
+  }
+  text {
+    fill: #f1f4f5;
+    font-size: 21px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+</style>
+<div>
+  <img src="../public/logos/fadenkreuz/wordmark.svg" alt="" />
+  <p>Free darts scorer</p>
+  <p>301, Cricket, Half-it and more</p>
+</div>
+<svg viewBox="-200 -200 400 400"></svg>
+<script>
+  if (location.search === '?de') {
+    const [first, second] = document.querySelectorAll('p')
+    first.textContent = 'Kostenloser Darts-Zähler'
+    second.textContent = '301, Cricket, Half-it und mehr'
+  }
+
+  // The same board as app/ui/board.tsx, in the colors of app/styles/theme.css.
+  const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
+  const point = (r, deg) => {
+    const a = (deg * Math.PI) / 180
+    return `${r * Math.sin(a)} ${-r * Math.cos(a)}`
+  }
+  const wire = 'stroke="#b9bcbd" stroke-width="0.8"'
+  let board = '<circle r="198" fill="#0b0d0f" />'
+  for (const [i, n] of NUMBERS.entries()) {
+    const single = i % 2 === 0 ? '#23282c' : '#e9dcb8'
+    const multiple = i % 2 === 0 ? '#c5342f' : '#1d8a50'
+    // From the outside in, each covering the middle of the one before.
+    for (const [r, fill] of [
+      [172, multiple],
+      [148, single],
+      [110, multiple],
+      [88, single],
+    ]) {
+      const from = point(r, i * 18 - 9)
+      const to = point(r, i * 18 + 9)
+      board += `<path d="M0 0L${from}A${r} ${r} 0 0 1 ${to}Z" fill="${fill}" ${wire} />`
+    }
+    const [x, y] = point(185, i * 18).split(' ')
+    board += `<text x="${x}" y="${y}">${n}</text>`
+  }
+  board += `<circle r="24" fill="#1d8a50" ${wire} /><circle r="12" fill="#c5342f" ${wire} />`
+  document.querySelector('svg').innerHTML = board
+</script>

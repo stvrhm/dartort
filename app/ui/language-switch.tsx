@@ -1,5 +1,6 @@
 import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
+import { showLanguageInAddress } from '../address.ts'
 import type { Store } from '../store.ts'
 import { isLanguage } from '../texts.ts'
 import type { Language } from '../texts.ts'
@@ -20,6 +21,7 @@ export function LanguageSwitch(handle: Handle<{ readonly store: Store }>) {
       mix={on('change', (event) => {
         let { value } = event.currentTarget
         if (isLanguage(value)) {
+          showLanguageInAddress(value)
           store.setLanguage(value)
         }
       })}

@@ -34,4 +34,6 @@ How the code is organized is in [coding standards](CODING_STANDARDS.md).
 
 ## Hosting
 
-Netlify runs `pnpm run build` and serves `dist` as a static site, as set in `netlify.toml`. The page asks search engines not to list it.
+Netlify runs `pnpm run build` and serves `dist` as a static site, as set in `netlify.toml`. The build takes the site's address from Netlify's `URL` variable, for the canonical link and the preview image in chats. Those images, `public/og-image-*.png`, are 1200 × 630 screenshots of `logos/og-image.html`.
+
+The build writes three pages that load the same app: `/` follows the browser's language or the one the player chose, while `/de/` and `/en/` have a fixed language so search engines can list both. They share their saved games.

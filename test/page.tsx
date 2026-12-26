@@ -17,14 +17,19 @@ export interface Env {
   AudioContext?: unknown
   /** The page to open, such as `#leaderboard`; the new game page if missing. */
   hash?: string
+  /** The address's path, such as `/de/`; the test runner's own if missing. */
+  path?: string
 }
 export type Page = ReturnType<typeof openPage>
+
+/** Has no language in it, so the app behaves as on `/`. */
+const RUNNER_PATH = location.pathname + location.search
 
 let closeLast: (() => void) | undefined
 
 export function openPage(options: Partial<Env> = {}) {
   closeLast?.()
-  history.replaceState(null, '', options.hash ?? '#')
+  history.replaceState(null, '', (options.path ?? RUNNER_PATH) + (options.hash ?? '#'))
   let env: Env = Object.assign(options, {
     confirm: options.confirm ?? (() => true),
     navigator: options.navigator ?? {},
@@ -88,6 +93,9 @@ export function openPage(options: Partial<Env> = {}) {
     act,
     checked: (id: string) => get<HTMLInputElement>(id).checked,
     async chooseMode(mode: Mode) {
+      if (!get('mode').querySelector(`[value="${mode}"]`)) {
+        await page.click('moreGames')
+      }
       await press(get('mode').querySelector(`[value="${mode}"]`)!)
     },
     click: (id: string) => press(get(id)),
@@ -122,9 +130,10 @@ export function openPage(options: Partial<Env> = {}) {
         .join(''),
     players: () =>
       [...get('players').children].map((row) => ({
-        button: (name: '↑' | '↓' | 'Remove') =>
-          row.querySelectorAll('button')[['↑', '↓', 'Remove'].indexOf(name)],
+        handle: row.querySelector<HTMLButtonElement>('.move')!,
         input: row.querySelector('input')!,
+        remove: row.querySelector<HTMLButtonElement>('.remove')!,
+        row,
       })),
     press,
     reload: () =>

@@ -76,14 +76,20 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   saveFailed = false
   #storage: Storage
   #nextId = 0
-  #languageChosen = false
+  /** Kept apart from `language`, because an address like `/de/` only sets that one. */
+  #chosenLanguage: Language | undefined
 
-  constructor(storage: Storage, browserLanguages: readonly string[]) {
+  /** `pageLanguage` is the one the address asks for; it comes before the chosen one and the browser's. */
+  constructor(
+    storage: Storage,
+    browserLanguages: readonly string[],
+    pageLanguage: Language | null = null,
+  ) {
     super()
     this.#storage = storage
     this.players = [this.#player(''), this.#player('')]
-    this.language = detectLanguage(browserLanguages)
     this.#load()
+    this.language = pageLanguage ?? this.#chosenLanguage ?? detectLanguage(browserLanguages)
   }
 
   get texts() {
@@ -109,8 +115,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     this.muted = data.muted === true
     this.keepAwake = data.keepAwake !== false
     if (isLanguage(data.language)) {
-      this.language = data.language
-      this.#languageChosen = true
+      this.#chosenLanguage = data.language
     }
     this.players = data.names.map((name, i) => this.#player(name, data.bots?.[i]))
     this.settings = {
@@ -141,7 +146,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
           current: this.game ? this.games.indexOf(this.game) : -1,
           games: this.games,
           keepAwake: this.keepAwake,
-          language: this.#languageChosen ? this.language : undefined,
+          language: this.#chosenLanguage,
           muted: this.muted,
           names: this.players.map((p) => p.name),
         } satisfies Saved),
@@ -161,7 +166,7 @@ export class Store extends TypedEventTarget<{ change: Event }> {
   /** Saved right away, so the choice also holds without starting a game. */
   setLanguage(language: Language) {
     this.language = language
-    this.#languageChosen = true
+    this.#chosenLanguage = language
     this.#save()
   }
   rename(player: Player, name: string) {
@@ -194,11 +199,9 @@ export class Store extends TypedEventTarget<{ change: Event }> {
     this.players = this.players.filter((p) => p !== player)
     this.#changed()
   }
-  movePlayer(from: number, step: -1 | 1) {
-    let players = [...this.players]
-    let to = from + step
-    ;[players[from], players[to]] = [players[to], players[from]]
-    this.players = players
+  /** Moves a player to another place; those in between move up or down by one. */
+  movePlayer(from: number, to: number) {
+    this.players = this.players.toSpliced(from, 1).toSpliced(to, 0, this.players[from])
     this.#changed()
   }
   shuffle() {
