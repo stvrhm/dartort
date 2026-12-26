@@ -3,7 +3,40 @@
   border-radius: 23%;
 }
 
-#header nav a {
+#menuButton {
+  inline-size: var(--control-size);
+  padding: 0;
+}
+
+#menuButton .icon {
+  inline-size: 1.5rem;
+}
+
+/*
+  Bespoke: one stack in a popover below the menu button, or one row in the header where that fits.
+  A composition would set `display`, which would show the popover while it is closed.
+*/
+#menu:popover-open {
+  position: absolute;
+  inset: calc(var(--global-gutter) + var(--control-size) + var(--spacing-2xs)) var(--global-gutter)
+    auto auto;
+  display: grid;
+  gap: var(--spacing-xs);
+  min-inline-size: 15rem;
+  margin: 0;
+  padding: var(--spacing-xs);
+  border: var(--control-line);
+  border-radius: var(--radius-large);
+  background: var(--color-panel);
+  color: inherit;
+}
+
+#menu nav {
+  display: grid;
+  gap: var(--spacing-3xs);
+}
+
+#menu a {
   padding-inline: var(--spacing-xs);
   border-radius: var(--radius);
   color: var(--color-muted);
@@ -12,11 +45,36 @@
   text-decoration: none;
 }
 
-#header nav a:hover {
+#menu a:hover {
   background-color: var(--color-raised-hover);
   color: var(--color-text);
 }
 
-#header nav [aria-current='page'] {
+#menu [aria-current='page'] {
   color: var(--color-accent);
+}
+
+/* Wide enough for the logo, the links and the language switch in one row, in every language. */
+@media (min-width: 60rem) {
+  #menuButton {
+    display: none;
+  }
+
+  /* A menu left open while the window grows stays a popover until it is closed. */
+  #menu:not(:popover-open) {
+    position: static;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    overflow: visible;
+  }
+
+  #menu:not(:popover-open) nav {
+    display: flex;
+  }
 }
