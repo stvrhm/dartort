@@ -1,7 +1,9 @@
 import { on, type Handle } from 'remix/component'
-import { allTimeStats } from '../rules.ts'
-import type { Game, StatsFilter } from '../rules.ts'
-import { localNumber } from '../format.ts'
+import { stateOf } from '../rules.ts'
+import type { Game } from '../rules.ts'
+import { allTimeStats, isContest, variantOf, variants } from '../stats.ts'
+import type { StatsFilter } from '../stats.ts'
+import { averageUnit, localNumber, modeName, percent } from '../format.ts'
 import type { Language, Texts } from '../texts.ts'
 import { flow, repel } from './cube/compositions.ts'
 
@@ -9,17 +11,12 @@ interface Filter {
   readonly value: StatsFilter
   readonly label: string
 }
-function filters(texts: Texts): readonly Filter[] {
+/** All games, and every kind that was played; only games with the same rules can be compared. */
+function filters(played: readonly Game[], texts: Texts): readonly Filter[] {
   return [
     { label: texts.allGames, value: 'all' },
-    { label: texts.statsX01, value: 'x01' },
-    { label: 'Half-it', value: 'half' },
-    { label: 'Cricket', value: 'cricket' },
+    ...played.map((g) => ({ label: modeName(g, texts), value: variantOf(g) })),
   ]
-}
-
-function percent(part: number, whole: number, language: Language) {
-  return (part / whole).toLocaleString(language, { style: 'percent' })
 }
 
 export function AllTime(
@@ -33,13 +30,15 @@ export function AllTime(
 
   return () => {
     let { games, language, texts } = handle.props
-    let options = filters(texts)
-    let rows = allTimeStats(games, filter)
+    let played = variants(games.filter((g) => isContest(g) && stateOf(g).winners !== null))
+    let options = filters(played, texts)
+    // The chosen kind is gone when its last game was deleted.
+    let shown = options.some(({ value }) => value === filter) ? filter : 'all'
+    let rows = allTimeStats(games, shown)
     // Points and marks can't be averaged together, so "All games" has no average.
-    let withAverage = filter !== 'all'
-    let unit = filter === 'cricket' ? texts.averageMarks : texts.averagePoints
+    let sample = played.find((g) => variantOf(g) === shown)
     let columns = [...texts.allTimeColumns]
-    if (withAverage) {
+    if (sample) {
       columns.push(texts.averageColumn)
     }
     return (
@@ -49,7 +48,7 @@ export function AllTime(
           <select
             id="allTimeMode"
             aria-label={texts.allTimeFilter}
-            value={filter}
+            value={shown}
             mix={on('change', (event) => {
               let { value } = event.currentTarget
               filter = options.find((option) => option.value === value)?.value ?? 'all'
@@ -83,16 +82,16 @@ export function AllTime(
                   <td>{p.wins}</td>
                   <td>{p.played}</td>
                   <td>{percent(p.wins, p.played, language)}</td>
-                  {withAverage && <td>{localNumber(p.average, texts)}</td>}
+                  {sample && <td>{localNumber(p.average, texts)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
         <p id="allTimeNote" class="hint">
-          {rows.length === 0 && (withAverage ? texts.noFinishedGames : texts.noGamesYet)}
-          {rows.length > 0 &&
-            `${texts.allTimeNote}${withAverage ? ` ${texts.averageColumn} = ${unit}.` : ''}`}
+          {rows.length === 0
+            ? texts.noGamesYet
+            : `${texts.allTimeNote}${sample ? ` ${texts.averageNote(averageUnit(sample, texts))}.` : ''}`}
         </p>
       </section>
     )

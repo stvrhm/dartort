@@ -1,0 +1,64 @@
+/* The statistics page, and the figures of a finished game. */
+#statsFigures > div {
+  padding: var(--spacing-s);
+  border-radius: var(--radius);
+  background: var(--color-ground);
+}
+
+#statsFigures dt {
+  color: var(--color-muted);
+  font-size: var(--text-step-0);
+}
+
+#statsFigures dd {
+  margin: 0;
+  font-size: var(--text-step-2);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-fine);
+}
+
+#stats h3 {
+  font-size: var(--text-step-1);
+}
+
+/* Lengths inside it are in the drawing's own units. */
+#trend {
+  display: block;
+  inline-size: 100%;
+  overflow: visible;
+}
+
+#trend polyline {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+#trend circle {
+  fill: var(--color-accent);
+}
+
+#trend line {
+  stroke: var(--color-line);
+}
+
+#trend text {
+  fill: var(--color-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#matchStats :is(th, td) {
+  padding-block: var(--spacing-xs);
+  padding-inline: var(--spacing-2xs) 0;
+  font-size: var(--text-step--1);
+  text-align: end;
+}
+
+#matchStats th:first-child {
+  padding-inline-start: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}

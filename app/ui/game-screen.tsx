@@ -1,8 +1,28 @@
 import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
 
-import { averageOf, dartLabel, ranking, resultText } from '../format.ts'
-import { BULL, DARTS_PER_TURN, HALF_TARGETS, HITS_TO_CLOSE, finishes, stateOf } from '../rules.ts'
+import { bestLeave, finishes } from '../finishes.ts'
+import {
+  averageOf,
+  averageUnit,
+  dartLabel,
+  matchName,
+  ranking,
+  resultText,
+  wonText,
+} from '../format.ts'
+import {
+  BULL,
+  DARTS_PER_TURN,
+  DOUBLE_TARGETS,
+  HALF_TARGETS,
+  HITS_TO_CLOSE,
+  LADDER_ATTEMPTS,
+  botToMove,
+  outOf,
+  startScoreOf,
+  stateOf,
+} from '../rules.ts'
 import type { CricketState, Dart, Game, GameState } from '../rules.ts'
 import type { Store } from '../store.ts'
 import type { Texts } from '../texts.ts'
@@ -10,6 +30,11 @@ import { Board } from './board.tsx'
 import { MarksTable, Tally } from './cricket.tsx'
 import type { ListedPlayer } from './cricket.tsx'
 import { cluster, flow, grid, repel } from './cube/compositions.ts'
+import { MatchStats } from './match-stats.tsx'
+import { canKeepAwake } from '../wake-lock.ts'
+
+/** Time to read each of the computer's darts. */
+const BOT_DELAY_MS = 900
 
 interface GameProps {
   readonly store: Store
@@ -26,15 +51,10 @@ function isCricket(s: GameState): s is CricketState {
   return s.marks !== undefined
 }
 
-function halfTarget(s: GameState) {
-  return s.round === undefined || s.winners ? undefined : HALF_TARGETS[s.round]
-}
-
 // Whether a dart counts right now; in Cricket, numbers everyone has closed don't.
 function countsNow(s: GameState, t: Dart) {
-  let target = halfTarget(s)
-  if (target) {
-    return target.hit(t)
+  if (s.target) {
+    return s.target.hit(t)
   }
   if (s.needsDouble === true) {
     return t.m === 2
@@ -42,25 +62,40 @@ function countsNow(s: GameState, t: Dart) {
   return !s.marks || s.winners !== null || s.marks.some((marks) => marks[t.n] < HITS_TO_CLOSE)
 }
 
-function listPlayers(game: Game, s: GameState, byRank: boolean): readonly ListedPlayer[] {
+function listPlayers({ game, s, texts }: StateProps, byRank: boolean): readonly ListedPlayer[] {
   let winners = s.winners ?? [s.player]
   if (byRank) {
     return ranking(game, s).map(({ i, rank }) => ({
       active: winners.includes(i),
       i,
       name: `${rank}. ${game.names[i]}`,
+      won: wonText(game, s, i, texts),
     }))
   }
-  return game.names.map((name, i) => ({ active: winners.includes(i), i, name }))
+  return game.names.map((name, i) => ({
+    active: winners.includes(i),
+    i,
+    name,
+    won: wonText(game, s, i, texts),
+  }))
 }
 
 function lastTurnText(game: Game, s: GameState, texts: Texts) {
-  let { bust, halved, hits = 0, total } = s.last ?? { total: 0 }
+  let { attempt, bust, halved, hits = 0, lost, total } = s.last ?? { total: 0 }
+  if (attempt !== undefined) {
+    return attempt === 'finished' ? texts.attemptFinished(total) : texts.attemptFailed(total)
+  }
   if (bust === true) {
     return texts.bust
   }
   if (halved === true) {
     return texts.halved
+  }
+  if (lost === true) {
+    return texts.lostPoints(total)
+  }
+  if (game.mode === 'clock') {
+    return texts.doublesHit(hits)
   }
   if (s.marks) {
     return game.cutThroat === true
@@ -74,10 +109,20 @@ function messageText(game: Game, s: GameState, texts: Texts) {
   if (s.winners) {
     return texts.gameOver
   }
-  return s.last ? `${game.names[s.last.player]}: ${lastTurnText(game, s, texts)}` : texts.firstHint
+  if (!s.last) {
+    return botToMove(game, s) === null ? texts.firstHint : texts.botThrows
+  }
+  let name = game.names[s.last.player]
+  if (s.last.won !== undefined) {
+    return `${name} ${s.last.won === 'set' ? texts.setWon : texts.legWon}`
+  }
+  return `${name}: ${lastTurnText(game, s, texts)}`
 }
 
-function aimText(aim: (typeof HALF_TARGETS)[number]['aim'], texts: Texts) {
+function aimText({ aim, onlyDouble }: NonNullable<GameState['target']>, texts: Texts) {
+  if (onlyDouble === true) {
+    return dartLabel({ m: 2, n: Number(aim) }, texts)
+  }
   if (aim === 'double') {
     return texts.targetDouble
   }
@@ -87,24 +132,44 @@ function aimText(aim: (typeof HALF_TARGETS)[number]['aim'], texts: Texts) {
   return aim === BULL ? texts.bull : String(aim)
 }
 
-function targetText(s: GameState, texts: Texts) {
-  let target = halfTarget(s)
-  if (target && s.round !== undefined) {
-    return texts.round(s.round + 1, HALF_TARGETS.length, aimText(target.aim, texts))
+function targetText(game: Game, s: GameState, texts: Texts) {
+  if (s.round !== undefined && s.attemptLeft !== undefined) {
+    return texts.ladderRound(s.round + 1, LADDER_ATTEMPTS, s.scores[s.player], s.attemptLeft)
+  }
+  if (s.round !== undefined && s.target) {
+    let { length } = game.mode === 'half' ? HALF_TARGETS : DOUBLE_TARGETS
+    return texts.round(s.round + 1, length, aimText(s.target, texts))
   }
   return s.needsDouble === true ? texts.hitDouble : ''
+}
+
+/** What wins the game, and which leg this is; empty for a single leg. */
+function matchText(game: Game, s: GameState, texts: Texts) {
+  if (!s.match) {
+    return ''
+  }
+  let name = matchName(game, texts)
+  let set = (game.sets ?? 1) > 1 ? s.match.set : null
+  return s.winners ? name : `${name} · ${texts.legNow(s.match.leg, set)}`
 }
 
 /** Whose turn it is, their score and darts, and what to aim for. */
 function Now(handle: Handle<StateProps>) {
   return () => {
     let { game, s, texts } = handle.props
-    let target = targetText(s, texts)
+    let target = targetText(game, s, texts)
+    let match = matchText(game, s, texts)
+    let countsDown = startScoreOf(game) !== undefined || game.mode === 'ladder'
     return (
       <section id="now" mix={flow('var(--spacing-xs)')}>
+        {match !== '' && (
+          <p id="match" class="hint">
+            {match}
+          </p>
+        )}
         <div mix={repel('var(--spacing-s)')}>
           <div id="nowName">{s.winners ? resultText(game, s, texts) : game.names[s.player]}</div>
-          <div id="nowScore">{s.scores[s.player]}</div>
+          <div id="nowScore">{s.left ?? s.scores[s.player]}</div>
         </div>
         {target !== '' && <p id="target">{target}</p>}
         <div id="darts">
@@ -113,7 +178,7 @@ function Now(handle: Handle<StateProps>) {
           ))}
         </div>
         {isCricket(s) && <Tally s={s} cutThroat={game.cutThroat === true} texts={texts} />}
-        {!s.marks && game.mode !== 'half' && <Finishes game={game} s={s} texts={texts} />}
+        {countsDown && <Finishes game={game} s={s} texts={texts} />}
         <p id="msg" aria-live="polite">
           {messageText(game, s, texts)}
         </p>
@@ -122,15 +187,30 @@ function Now(handle: Handle<StateProps>) {
   }
 }
 
+/** The ways to finish this turn, or else what to leave for the next one. */
+function suggestions(game: Game, s: GameState, texts: Texts) {
+  if (s.winners || s.needsDouble === true) {
+    return { routes: [], title: '' }
+  }
+  let score = s.left ?? s.scores[s.player]
+  let dartsLeft = DARTS_PER_TURN - s.darts.length
+  let out = game.mode === 'ladder' ? 'double' : outOf(game)
+  let routes = finishes(score, dartsLeft, out)
+  if (routes.length > 0) {
+    return { routes, title: texts.toFinish }
+  }
+  // An attempt's last turn has no next one to prepare.
+  let leave = s.attemptLeft === dartsLeft ? null : bestLeave(score, dartsLeft, out)
+  return leave
+    ? { routes: [leave.darts], title: texts.toLeave(leave.left) }
+    : { routes: [], title: '' }
+}
+
 /** Ways to finish this turn. Always takes up its space, so the board doesn't move. */
 function Finishes(handle: Handle<StateProps>) {
   return () => {
     let { game, s, texts } = handle.props
-    let dartsLeft = DARTS_PER_TURN - s.darts.length
-    let routes =
-      s.winners || s.needsDouble === true
-        ? []
-        : finishes(s.scores[s.player], dartsLeft, game.doubleOut === true)
+    let { routes, title } = suggestions(game, s, texts)
     return (
       <div
         id="finish"
@@ -138,7 +218,7 @@ function Finishes(handle: Handle<StateProps>) {
         aria-label={texts.waysToFinish}
         mix={cluster('var(--spacing-2xs)')}
       >
-        {routes.length > 0 && <span>{texts.toFinish}</span>}
+        {routes.length > 0 && <span>{title}</span>}
         {routes.map((route) => {
           let text = route.map((dart) => dartLabel(dart, texts)).join(' → ')
           return (
@@ -166,7 +246,7 @@ function Side(handle: Handle<GameProps & StateProps>) {
     let { game, s, store, share, texts } = handle.props
     let over = s.winners !== null
     let byRank = over || store.showRanking
-    let players = listPlayers(game, s, byRank)
+    let players = listPlayers({ game, s, texts }, byRank)
     return (
       <section id="side" mix={flow('var(--spacing-s)')}>
         <div class="listTop" mix={repel('var(--spacing-s)')}>
@@ -184,9 +264,12 @@ function Side(handle: Handle<GameProps & StateProps>) {
           <MarksTable s={s} players={players} texts={texts} />
         ) : (
           <ol id="scores" role="list">
-            {players.map(({ i, name, active }) => (
+            {players.map(({ i, name, won, active }) => (
               <li key={i} class={active ? 'active' : ''} aria-current={active ? 'true' : undefined}>
-                <span class="name">{name}</span>
+                <span class="name">
+                  {name}
+                  {won !== '' && <span class="won">{won}</span>}
+                </span>
                 <span class="score">{s.scores[i]}</span>
                 <span class="avg">{texts.average(averageOf(s, i, texts))}</span>
               </li>
@@ -194,8 +277,11 @@ function Side(handle: Handle<GameProps & StateProps>) {
           </ol>
         )}
         <p id="avgNote" class="hint">
-          {texts.averageNote(s.marks ? texts.averageMarks : texts.averagePoints)}
+          {texts.averageNote(averageUnit(game, texts))}
         </p>
+        {over && startScoreOf(game) !== undefined && (
+          <MatchStats game={game} language={store.language} texts={texts} />
+        )}
         <div mix={cluster('var(--spacing-xs)')}>
           <button type="button" id="share" mix={on('click', () => share(game))}>
             {texts.share}
@@ -209,6 +295,11 @@ function Side(handle: Handle<GameProps & StateProps>) {
           <button type="button" id="sound" mix={on('click', () => store.toggleSound())}>
             {store.muted ? texts.soundOff : texts.soundOn}
           </button>
+          {canKeepAwake() && (
+            <button type="button" id="keepAwake" mix={on('click', () => store.toggleKeepAwake())}>
+              {store.keepAwake ? texts.screenOn : texts.screenOff}
+            </button>
+          )}
         </div>
       </section>
     )
@@ -223,6 +314,14 @@ export function GameScreen(handle: Handle<GameProps>) {
     let { texts } = store
     let s = stateOf(game)
     let over = s.winners !== null
+    let waiting = botToMove(game, s) !== null
+    if (waiting) {
+      // Rendering again, or leaving the game, cancels the throw; the next render plans it anew.
+      handle.queueTask((signal) => {
+        let timer = setTimeout(() => store.throwForBot(), BOT_DELAY_MS)
+        signal.addEventListener('abort', () => clearTimeout(timer))
+      })
+    }
     return (
       <div id="game" class={over ? 'over' : ''}>
         <Now game={game} s={s} texts={texts} />
@@ -230,6 +329,7 @@ export function GameScreen(handle: Handle<GameProps>) {
           <Board
             texts={texts}
             over={over}
+            waiting={waiting}
             counts={(t) => countsNow(s, t)}
             hit={(n, m) => store.hit(n, m)}
           />

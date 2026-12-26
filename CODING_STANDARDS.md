@@ -5,10 +5,13 @@ Taken over from mundpropaganda-remixed, cut down to what this app needs.
 ## Where things live
 
 - `app/rules.ts`: the rules of every game. No DOM, no storage. A game is a list of throws and every score is derived by replaying it.
+- `app/finishes.ts`: which darts to throw to finish, or to leave a finish.
+- `app/stats.ts`: the leaderboard and the players' statistics, worked out from saved games.
+- `app/bot.ts`: the computer opponent: what it aims at and where its darts land.
 - `app/store.ts`: the app's data and every action on it. Data is replaced, never changed in place. Components listen for `change`.
 - `app/texts.ts`: every word on screen, in German and English. New text goes there in both languages.
 - `app/format.ts`: turns games and results into those words.
-- `app/ui/`: one file per part of the screen. `app.tsx` puts them together. The pages (new game, leaderboard) are `#` addresses, listed in `header.tsx`, so the site stays one HTML file.
+- `app/ui/`: one file per part of the screen. `app.tsx` puts them together. The pages (new game, leaderboard, statistics) are `#` addresses, listed in `header.tsx`, so the site stays one HTML file.
 - `app/ui/cube/compositions.ts`: the layout helpers.
 - `app/styles/`: `app.css` is the entry and sets the layer order; `theme.css` has the design tokens, `compositions/` the layouts and `blocks/` one file per part of the screen.
 - `public/`: files served unchanged.

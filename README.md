@@ -2,9 +2,14 @@
 
 Darts scorer for up to 10 players. Click the board to enter each dart.
 
-- Games: 301, 501 (optional double in and double out), Half-it, Cricket (optional cut-throat)
+- Games: 301, 501, 701, 1001 (optional double in, double out and master out), Cricket (optional cut-throat), Half-it
+- Legs and sets, with a new player starting each leg
+- Practice: a checkout ladder from 121, Bob's 27, and every double in order
+- Computer opponents that play at an average of 30 to 100
 - In German and English: starts in the browser's language, with a switch in the header
-- Undo, finish suggestions, averages, leaderboards, saved games and sharing results
+- Undo, finish suggestions, leaderboards, saved games, and results laid out for WhatsApp
+- Statistics per player: first nine, checkout percentage, best finish, best leg, 180s and the trend
+- Keeps the screen on during a game
 
 Games are stored in the browser's localStorage, so they stay on that device and that address.
 

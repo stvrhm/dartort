@@ -18,20 +18,24 @@ describe('Setup', () => {
   test('shows only the options and rules of the chosen game', async () => {
     let page = openPage()
     function visible() {
-      return ['doubleIn', 'doubleOut', 'cutThroat', 'rules'].filter(page.shows)
+      return ['doubleIn', 'out', 'cutThroat', 'legs', 'sets', 'rules'].filter(page.shows)
     }
-    assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
+    assert.deepEqual(visible(), ['doubleIn', 'out', 'legs', 'sets'])
     await page.chooseMode('501')
-    assert.deepEqual(visible(), ['doubleIn', 'doubleOut'])
+    assert.deepEqual(visible(), ['doubleIn', 'out', 'legs', 'sets'])
     await page.chooseMode('half')
     assert.deepEqual(visible(), ['rules'])
     assert.ok(page.text('rules').startsWith('Everyone starts with 40.'))
     await page.chooseMode('cricket')
-    assert.deepEqual(visible(), ['cutThroat', 'rules'])
+    assert.deepEqual(visible(), ['cutThroat', 'legs', 'sets', 'rules'])
     assert.ok(page.text('rules').includes('Extra hits score points'))
     await page.click('cutThroat')
-    assert.deepEqual(visible(), ['cutThroat', 'rules'])
+    assert.deepEqual(visible(), ['cutThroat', 'legs', 'sets', 'rules'])
     assert.ok(page.text('rules').includes('Extra hits give points to every opponent'))
+    for (let mode of ['ladder', 'bobs', 'clock'] as const) {
+      await page.chooseMode(mode)
+      assert.deepEqual(visible(), ['rules'])
+    }
   })
 
   async function withNames(...names: readonly string[]) {
@@ -100,7 +104,7 @@ describe('Pages', () => {
     assert.equal(current(page), 'Leaderboard')
     assert.equal(document.title, 'Leaderboard – Dartort')
     assert.ok(!page.shows('setup'))
-    assert.equal(page.text('allTimeNote'), 'No finished games with two or more players yet.')
+    assert.equal(page.text('allTimeNote'), 'No finished games with two or more people yet.')
 
     await page.goTo('linkNew')
     assert.equal(current(page), 'New game')
@@ -175,11 +179,15 @@ describe('Language', () => {
     assert.deepEqual(page.texts(page.get('scores').children[0]), ['Spieler 1', '231', 'Ø 70,0'])
     assert.equal(page.text('avgNote'), 'Ø = Punkte pro drei Darts')
     await page.click('share')
-    assert.deepEqual(shared.split('\n').slice(1), [
-      'Läuft noch',
+    assert.deepEqual(shared.split('\n').slice(2), [
       '',
-      '1. Spieler 1: 231 übrig, Durchschnitt 70,0',
-      '2. Spieler 2: 301 übrig, Durchschnitt –',
+      '⏳ *Läuft noch*',
+      '',
+      '1. *Spieler 1*',
+      '231 übrig · Ø 70,0',
+      '',
+      '2. *Spieler 2*',
+      '301 übrig',
     ])
   })
 })
@@ -236,7 +244,7 @@ describe('Playing', () => {
   test('double in lights only the doubles until the player is in', async () => {
     let page = openPage()
     await page.click('doubleIn')
-    await page.click('doubleOut')
+    await page.select('out', 'double')
     await page.start()
     assert.equal(page.lit(), 21)
     assert.ok(page.shows('target'))
@@ -260,7 +268,7 @@ describe('Playing', () => {
     function routes() {
       return page.texts(page.get('finish'))
     }
-    await page.click('doubleOut')
+    await page.select('out', 'double')
     await page.start()
     assert.deepEqual(routes(), [])
     await page.hit('Treble 20', 'Treble 20', 'Single 11')
@@ -269,7 +277,7 @@ describe('Playing', () => {
     await page.hit('Treble 20')
     assert.equal(routes()[1], 'T20 → Bull 50')
     await page.hit('Single 20')
-    assert.deepEqual(routes(), []) // 90 with one dart
+    assert.deepEqual(routes(), ['To leave 36:', 'T18']) // 90 with one dart
     await page.click('undo')
     await page.hit('Treble 20')
     assert.equal(routes()[1], 'Bull 50')
@@ -486,17 +494,15 @@ describe('Leaderboards', () => {
     await page.goTo('linkNew')
     await page.press(page.savedButton(0, 'Delete'))
     await page.goTo('linkLeaderboard')
-    assert.ok(!page.shows('allTimeTable'))
-    assert.equal(page.text('allTimeNote'), 'No finished games of this type yet.')
-    await filter('all')
+    assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, 'all') // Its last game is gone
     assert.equal(rows().length, 3)
-    await filter('x01')
+    await filter('301 any-any')
     await page.goTo('linkNew')
     await page.press(page.savedButton(0, 'Open'))
     assert.ok(!page.shows('allTime'))
     await page.click('newGame')
     await page.goTo('linkLeaderboard')
-    assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, 'x01') // Kept during the game
+    assert.equal(page.get<HTMLSelectElement>('allTimeMode').value, '301 any-any') // Kept during the game
     assert.equal(rows()[0], '1. Anna|1|1|100%|150.5')
   })
 })
@@ -610,55 +616,81 @@ describe('Sharing', () => {
       started: 1766690000000,
       throws: [T(20), MISS, MISS, T20, MISS, MISS, T(20), MISS, MISS],
     })
-    assert.ok(lines[0].startsWith('Darts 301, '))
-    assert.deepEqual(lines.slice(1), [
-      'In progress',
+    assert.equal(lines[0], '🎯 *301*')
+    assert.notEqual(lines[1], '') // The date
+    assert.deepEqual(lines.slice(2), [
       '',
-      '1. Bo: 241 left, average 60.0',
-      '2. Ann: 281 left, average 20.0',
-      '2. Cy: 281 left, average 20.0',
+      '⏳ *In progress*',
+      '',
+      '1. *Bo*',
+      '241 left · avg 60.0',
+      '',
+      '2. *Ann*',
+      '281 left · avg 20.0',
+      '',
+      '2. *Cy*',
+      '281 left · avg 20.0',
     ])
   })
   test('names the rules and ranks by them', async () => {
     assert.deepEqual(
       await share({ doubleOut: true, mode: '501', names: ['Ann', 'Bo'], throws: [T20, T20, T20] }),
       [
-        'Darts 501, double out',
-        'In progress',
+        '🎯 *501, double out*',
         '',
-        '1. Ann: 321 left, average 180.0',
-        '2. Bo: 501 left, average –',
+        '⏳ *In progress*',
+        '',
+        '1. *Ann*',
+        '321 left · avg 180.0 · 1× 180',
+        '',
+        '2. *Bo*',
+        '501 left',
       ],
     )
-    assert.deepEqual(
-      await share({
-        cutThroat: true,
-        mode: 'cricket',
-        names: ['Ann', 'Bo'],
-        throws: [T20, T(20), MISS],
-      }),
-      [
-        'Darts Cut-throat Cricket',
-        'In progress',
-        '',
-        '1. Ann: 0 points, 1 of 7 closed, average 4.0',
-        '2. Bo: 20 points, 0 of 7 closed, average –',
-      ],
-    )
+    let cutThroat = await share({
+      cutThroat: true,
+      mode: 'cricket',
+      names: ['Ann', 'Bo'],
+      throws: [T20, T(20), MISS],
+    })
+    assert.equal(cutThroat[0], '🎯 *Cut-throat Cricket*')
+    assert.equal(cutThroat[5], '0 points, 1 of 7 closed · avg 4.0')
     let half = await share({
       mode: 'half',
       names: ['Ann', 'Bo'],
       throws: [...Array(53).fill(MISS), T(25)],
     })
-    assert.equal(half[0], 'Darts Half-it')
-    assert.equal(half[1], 'Bo wins!')
-    assert.match(half[3], /^1\. Bo: \d+ points, average/u)
+    assert.equal(half[2], '🏆 *Bo wins!*')
+    assert.equal(half[4], '🥇 *Bo*')
+    assert.match(half[5], /^\d+ points · avg/u)
   })
   test('puts the winner first when points are level', async () => {
     let lines = await share(cricketWin)
-    assert.equal(lines[1], 'Ann wins!')
-    assert.match(lines[3], /^1\. Ann: 0 points, 7 of 7 closed/u)
-    assert.match(lines[4], /^2\. Bo: 0 points, 0 of 7 closed/u)
+    assert.equal(lines[2], '🏆 *Ann wins!*')
+    assert.equal(lines[4], '🥇 *Ann*')
+    assert.match(lines[5], /^0 points, 7 of 7 closed/u)
+    assert.equal(lines[7], '🥈 *Bo*')
+  })
+  test('a match tells the legs and the highlights', async () => {
+    let win = [T20, T20, T20, ...MISSES, T20, T20, T(1)]
+    let lines = await share({
+      legs: 2,
+      mode: '301',
+      names: ['A*nn', 'Bo'],
+      throws: [...win, ...MISSES, ...win.slice(0, 3), ...MISSES, ...win.slice(6)],
+    })
+    assert.deepEqual(lines, [
+      '🎯 *301*',
+      'First to 2 legs',
+      '',
+      '🏆 *Ann wins!*', // Stars would end the bold text
+      '',
+      '🥇 *Ann*',
+      '2 legs · avg 150.5 · 2× 180 · best finish 121 · best leg 6 darts',
+      '',
+      '🥈 *Bo*',
+      '0 legs · avg 0.0',
+    ])
   })
   test('falls back to copying, then to showing the text', async () => {
     let navigator: Env['navigator'] = {}
@@ -786,5 +818,151 @@ describe('Winner sound', () => {
     await closeCricket(page)
     await page.hit('Outer bull, 25')
     assert.equal(page.text('nowName'), 'Player 1 wins!')
+  })
+})
+
+describe('Matches', () => {
+  let win = [T20, T20, T20, ...MISSES, T20, T20]
+  test('are set up, show the legs and hand over the throw', async () => {
+    let page = openPage()
+    await page.select('legs', '2')
+    await page.start()
+    assert.equal(page.text('match'), 'First to 2 legs · leg 1')
+    page = openGames([{ ...page.saved().games[0], throws: win }])
+    await page.hit('Single 1')
+    assert.equal(page.text('msg'), 'Player 1 wins the leg!')
+    assert.equal(page.text('match'), 'First to 2 legs · leg 2')
+    assert.equal(page.text('nowName'), 'Player 2')
+    assert.equal(page.text('nowScore'), '301')
+    assert.equal(page.get('scores').querySelector('.won')!.textContent, '1 leg')
+    await page.click('undo')
+    assert.equal(page.text('nowName'), 'Player 1')
+    assert.equal(page.text('nowScore'), '1')
+  })
+  test('a finished game shows its figures, and the next one starts with the next player', async () => {
+    let page = openGames([{ mode: '301', names: ['Ann', 'Bo'], throws: win }])
+    assert.ok(!page.shows('matchStats'))
+    await page.hit('Single 1')
+    let row = page.get('matchStats').querySelector('tbody tr')!
+    assert.deepEqual(page.texts(row), ['Ann', '150.5', '100%', '121', '1'])
+    await page.click('rematch')
+    assert.equal(page.text('nowName'), 'Bo')
+  })
+})
+
+describe('Practice pages', () => {
+  test('light up the double to hit', async () => {
+    let page = openPage()
+    await page.start('bobs')
+    assert.equal(page.text('target'), 'Round 1 of 21: D1')
+    assert.equal(page.lit(), 1)
+    assert.ok(!page.shows('finish'))
+    await page.miss(3)
+    assert.equal(page.text('msg'), 'Player 1: no doubles, lost 2')
+    assert.equal(page.text('avgNote'), 'avg = doubles per three darts')
+  })
+  test('the checkout ladder counts down and suggests finishes', async () => {
+    let page = openPage()
+    await page.start('ladder')
+    assert.equal(page.text('nowScore'), '121')
+    assert.equal(page.text('target'), 'Attempt 1 of 10: finish 121, 9 darts left')
+    await page.hit('Treble 20')
+    assert.equal(page.text('nowScore'), '61')
+    assert.equal(page.texts(page.get('finish'))[1], 'T15 → D8')
+    await page.hit('Treble 15', 'Double 8')
+    assert.equal(page.text('msg'), 'Player 1: finished! 122 is next')
+  })
+  test('alone, the result is a score rather than a win', () => {
+    let page = openGames([{ mode: 'bobs', names: ['Ann'], throws: Array(15).fill(MISS) }])
+    assert.equal(page.text('nowName'), 'Ann: -3 points')
+  })
+})
+
+describe('Computer opponent', () => {
+  test('throws by itself, and undo goes back to the last dart of a person', async () => {
+    let page = openPage()
+    await page.press(page.players()[1].button('Remove'))
+    await page.click('addBot')
+    let row = page.get('players').children[1]
+    assert.equal(row.querySelector('select')!.value, '50')
+    let removePerson = page.get('players').children[0].querySelector<HTMLButtonElement>('.remove')!
+    assert.ok(removePerson.disabled) // A game needs a person
+    await page.start()
+    await page.miss(3)
+    assert.equal(page.text('nowName'), 'Computer 50')
+    await page.hit('Treble 20') // Not the person's turn
+    assert.equal(page.saved().games[0].throws.length, 3)
+    for (let i = 0; i < 100 && page.text('nowName') !== 'Player 1'; i++) {
+      await page.act(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(resolve, 100)
+          }),
+      )
+    }
+    assert.equal(page.saved().games[0].throws.length, 6)
+    await page.click('undo')
+    assert.equal(page.saved().games[0].throws.length, 2)
+    assert.equal(page.text('nowName'), 'Player 1')
+    await page.click('newGame')
+    page = page.reload()
+    assert.equal(page.get('players').children[1].querySelector('select')!.value, '50')
+  })
+})
+
+describe('Statistics page', () => {
+  test('shows figures and a trend, also for games played alone', async () => {
+    let solo: Game = { mode: '301', names: ['Ann'], throws: [T20, T20, T20, T20, T20, T(1)] }
+    let slower: Game = { ...solo, throws: [...MISSES, ...solo.throws] }
+    let page = openGames([solo, slower], -1, { hash: '#stats' })
+    assert.equal(document.title, 'Statistics – Dartort')
+    let figures = page.texts(page.get('statsFigures'))
+    assert.equal(figures[0], 'Average120.4')
+    assert.ok(figures.includes('Best leg6 darts'))
+    assert.ok(figures.includes('Best finish121'))
+    assert.equal(page.get('trend').querySelectorAll('circle').length, 2)
+    assert.equal(
+      page.get('trend').getAttribute('aria-label'),
+      'The last 2 games, from 150.5 to 100.3',
+    )
+  })
+  test('says so when there is nothing yet', () => {
+    let page = openPage({ hash: '#stats' })
+    assert.ok(page.text('stats').includes('No finished games yet.'))
+  })
+})
+
+describe('Keeping the screen on', () => {
+  test('only during a game, and only while wanted', async () => {
+    let held = 0
+    let wakeLock = {
+      async request() {
+        held++
+        return {
+          async release() {
+            held--
+          },
+          released: false,
+        }
+      },
+    }
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: wakeLock })
+    try {
+      let page = openPage()
+      assert.equal(held, 0)
+      await page.start()
+      assert.equal(held, 1)
+      await page.click('keepAwake')
+      assert.equal(page.text('keepAwake'), 'Keep screen on: off')
+      assert.equal(held, 0)
+      page = page.reload()
+      assert.equal(page.text('keepAwake'), 'Keep screen on: off')
+      await page.click('keepAwake')
+      assert.equal(held, 1)
+      await page.click('newGame')
+      assert.equal(held, 0)
+    } finally {
+      Reflect.deleteProperty(navigator, 'wakeLock')
+    }
   })
 })

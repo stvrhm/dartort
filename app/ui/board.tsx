@@ -1,5 +1,6 @@
 import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
+import { BOARD_NUMBERS } from '../rules.ts'
 import type { Dart } from '../rules.ts'
 import type { Texts } from '../texts.ts'
 
@@ -14,7 +15,6 @@ function wedge(r1: number, r2: number, mid: number) {
   return `M${pt(r1, mid - 9)}L${pt(r2, mid - 9)}A${r2} ${r2} 0 0 1 ${pt(r2, mid + 9)}L${pt(r1, mid + 9)}A${r1} ${r1} 0 0 0 ${pt(r1, mid - 9)}Z`
 }
 
-const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
 // Double and treble rings are wider than on a real board, so they are easy to tap.
 const RINGS = [
   [24, 88, 1], // Starts where the bull ends
@@ -26,7 +26,7 @@ const RINGS = [
 function segmentLook(m: number, dark: boolean) {
   return `${m === 1 ? 'single' : 'multiple'} ${dark ? 'dark' : 'light'}`
 }
-const WEDGES = NUMBERS.map((n, i) => {
+const WEDGES = BOARD_NUMBERS.map((n, i) => {
   let dark = i % 2 === 0
   let [x, y] = point(185, i * 18)
   return {
@@ -46,6 +46,8 @@ const WEDGES = NUMBERS.map((n, i) => {
 export function Board(
   handle: Handle<{
     readonly over: boolean
+    /** The computer is throwing. */
+    readonly waiting: boolean
     readonly texts: Texts
     readonly counts: (dart: Dart) => boolean
     readonly hit: (n: number, m: number) => void
@@ -72,14 +74,14 @@ export function Board(
   }
 
   return () => {
-    let { over, texts } = handle.props
+    let { over, waiting, texts } = handle.props
     return (
       <svg
         id="board"
         viewBox="-200 -200 400 400"
         role="group"
         aria-label={texts.board}
-        class={over ? 'over' : ''}
+        class={over || waiting ? 'over' : ''}
       >
         {/* The number ring is a miss. It is for pointers only; keyboards and screen readers have the Miss button. */}
         <circle
