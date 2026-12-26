@@ -1,6 +1,6 @@
 # Dartort
 
-Darts scorer for up to 10 players. Click the board to enter each dart.
+Darts scorer for up to 10 players. Click the board to enter each dart, or use the number pad, which phones show first.
 
 - Games: 301, 501, 701, 1001 (optional double in, double out and master out), Cricket (optional cut-throat), Half-it
 - Legs and sets, with a new player starting each leg

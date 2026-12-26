@@ -1,0 +1,155 @@
+/*
+  The number pad. Its buttons grow with the pad's width, but all rows together stay lower than the
+  board would be, so the buttons below keep their place.
+*/
+#pad {
+  --key-size: max(var(--control-size), min(14cqi, 0.14 * var(--board-size)));
+
+  display: grid;
+  gap: var(--spacing-2xs);
+  inline-size: 100%;
+  max-inline-size: var(--board-size);
+  margin-inline: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Bespoke: always two equal halves, however narrow. */
+#pad .multipliers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-2xs);
+}
+
+/* Bespoke: a fixed number of columns, so numbers keep their place. The bulls share the last row. */
+#pad .keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--spacing-2xs);
+}
+
+#pad button {
+  min-block-size: var(--key-size);
+  padding: 0;
+}
+
+#pad .key {
+  grid-column: span 2;
+  font-size: clamp(var(--text-step-1), 6cqi, var(--text-step-3));
+  font-weight: var(--font-weight-bold);
+}
+
+#pad .bull {
+  grid-column: span 5;
+}
+
+/*
+  Cricket. Bespoke: a row per number, with its marks and then its darts. The row's own box is left
+  out, so all rows share the columns.
+*/
+#pad.cricket {
+  --key-size: max(var(--control-size), min(14cqi, 0.12 * var(--board-size)));
+
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#pad .number {
+  display: contents;
+}
+
+#pad.cricket .key {
+  grid-column: auto;
+}
+
+#pad .status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: var(--spacing-2xs);
+  font-size: clamp(var(--text-step-1), 6cqi, var(--text-step-3));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-fine);
+}
+
+#pad .state {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+  font-size: clamp(0.75rem, 3.8cqi, var(--text-step-0));
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+}
+
+#pad .scoring :is(.mark, .state) {
+  color: var(--color-accent);
+}
+
+#pad .done {
+  opacity: 0.5;
+}
+
+/* Chosen for the next dart. The numbers show it too: D20, T20. */
+#pad [aria-pressed='true'] {
+  --button-color: var(--color-solid);
+  --button-color-hover: var(--color-solid-hover);
+
+  color: var(--color-on-solid);
+}
+
+/* Doesn't count right now. */
+#pad .off {
+  opacity: 0.4;
+}
+
+#pad.over {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* A phone on its side: wider than the board would be, so the numbers need only three rows. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  #pad {
+    --key-size: var(--control-size);
+
+    max-inline-size: none;
+  }
+
+  #pad .keys {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  #pad .key {
+    grid-column: auto;
+    font-size: var(--text-step-1);
+  }
+
+  #pad .bull {
+    grid-column: span 2;
+  }
+
+  /* A column per number instead, so all seven fit the height. */
+  #pad.cricket {
+    grid-template-rows: auto repeat(3, auto);
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  #pad .number > :first-child {
+    grid-row: 1;
+  }
+
+  #pad .status {
+    grid-template-columns: none;
+    justify-items: center;
+    font-size: var(--text-step-1);
+  }
+
+  #pad .mark {
+    min-block-size: 1lh;
+  }
+
+  #pad .state {
+    grid-column: auto;
+    font-size: 0.75rem;
+  }
+}
