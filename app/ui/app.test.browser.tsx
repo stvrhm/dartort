@@ -89,12 +89,18 @@ describe('Pages', () => {
   function current(page: Page) {
     return page.get('header').querySelector('[aria-current="page"]')!.textContent
   }
-  test('the header leads from the new game page to the leaderboard and back', async () => {
+  test('the header leads from the new game page to the others and back', async () => {
     let page = openPage()
     assert.equal(current(page), 'New game')
     assert.ok(page.shows('setup'))
     assert.ok(!page.shows('allTime'))
     await page.rename(0, 'Ann')
+
+    await page.goTo('linkSaved')
+    assert.equal(current(page), 'Saved games')
+    assert.ok(document.title.startsWith('Saved games – '))
+    assert.ok(!page.shows('setup'))
+    assert.ok(!page.shows('allTime'))
 
     await page.goTo('linkLeaderboard')
     assert.equal(current(page), 'Leaderboard')
@@ -137,6 +143,7 @@ describe('Language', () => {
     await page.start()
     await page.hit('Triple 20')
     await page.click('newGame')
+    await page.goTo('linkNew')
     page.env.languages = ['en']
     page = page.reload()
     assert.equal(document.documentElement.lang, 'en')
@@ -252,8 +259,9 @@ describe('Playing', () => {
     page = page.reload()
     assert.equal(page.text('nowScore'), '261')
     await page.click('newGame')
-    assert.equal(page.checked('doubleIn'), true)
     assert.ok(page.savedTitles()[0].startsWith('301, double in, double out: '))
+    await page.goTo('linkNew')
+    assert.equal(page.checked('doubleIn'), true)
   })
   test('finish suggestions follow the score and darts left', async () => {
     let page = openPage()
@@ -276,6 +284,7 @@ describe('Playing', () => {
     await page.hit('Bullseye, 50')
     assert.deepEqual(routes(), [])
     await page.click('newGame')
+    await page.goTo('linkNew')
     await page.start('cricket')
     assert.ok(!page.shows('finish'))
   })
@@ -320,6 +329,7 @@ describe('Cricket page', () => {
     page = page.reload()
     assert.equal(page.text('nowName'), 'Player 2')
     await page.click('newGame')
+    await page.goTo('linkNew')
     await page.start('301')
     for (let id of ['marks', 'tally', 'need']) {
       assert.ok(!page.shows(id), id)
@@ -337,8 +347,9 @@ describe('Cricket page', () => {
     page = page.reload()
     assert.equal(page.text('nowScore'), '20')
     await page.click('newGame')
-    assert.equal(page.checked('cutThroat'), true)
     assert.ok(page.savedTitles()[0].startsWith('Cut-throat Cricket: '))
+    await page.goTo('linkNew')
+    assert.equal(page.checked('cutThroat'), true)
   })
 
   function cricket(names: readonly string[], throws: readonly Dart[], options: Partial<Game> = {}) {
@@ -483,7 +494,7 @@ describe('Leaderboards', () => {
     assert.deepEqual(rows(), ['1. Anna|2|2|100%', '2. Cy|1|1|100%', '3. Bo|0|3|0%'])
     await filter('cricket')
     assert.deepEqual(rows(), ['1. Anna|1|1|100%|7.9', '2. Bo|0|1|0%|0.0'])
-    await page.goTo('linkNew')
+    await page.goTo('linkSaved')
     await page.press(page.savedButton(0, 'Delete'))
     await page.goTo('linkLeaderboard')
     assert.ok(!page.shows('allTimeTable'))
@@ -491,7 +502,7 @@ describe('Leaderboards', () => {
     await filter('all')
     assert.equal(rows().length, 3)
     await filter('x01')
-    await page.goTo('linkNew')
+    await page.goTo('linkSaved')
     await page.press(page.savedButton(0, 'Open'))
     assert.ok(!page.shows('allTime'))
     await page.click('newGame')
@@ -504,14 +515,21 @@ describe('Leaderboards', () => {
 describe('Saved games', () => {
   test('are kept, resumed, viewed and deleted', async () => {
     let page = openPage()
-    assert.ok(!page.shows('saved'))
+    await page.goTo('linkSaved')
+    assert.ok(page.shows('savedNote'))
+    assert.ok(!page.shows('savedList'))
+    await page.goTo('linkNew')
     await page.start()
     await page.click('newGame')
     assert.equal(page.saved().games.length, 0) // Nothing thrown, nothing kept
+    assert.ok(page.shows('savedNote'))
+    await page.goTo('linkNew')
     await page.start()
     await page.hit('Treble 20')
     await page.click('newGame')
-    assert.ok(page.shows('saved'))
+    assert.ok(!page.shows('setup')) // The saved games have their own page
+    assert.equal(page.savedTitles().length, 1)
+    await page.goTo('linkNew')
     await page.start('cricket')
     await page.hit('Treble 19')
     assert.ok(!page.shows('saved'))
@@ -564,7 +582,8 @@ describe('Saved games', () => {
     assert.equal(page.savedStatus(0), 'In progress')
     let empty = load({ game: null })
     assert.ok(empty.shows('setup'))
-    assert.ok(!empty.shows('saved'))
+    await empty.goTo('linkSaved')
+    assert.ok(empty.shows('savedNote'))
   })
   test('warn when the browser cannot save', async () => {
     let page = openPage({ storageFull: true })
@@ -662,7 +681,7 @@ describe('Sharing', () => {
   })
   test('falls back to copying, then to showing the text', async () => {
     let navigator: Env['navigator'] = {}
-    let page = openGames([cricketWin], -1, { navigator })
+    let page = openGames([cricketWin], -1, { hash: '#saved-games', navigator })
     function press() {
       return page.press(page.savedButton(0, 'Share'))
     }
@@ -753,12 +772,14 @@ describe('Winner sound', () => {
     await page.press(page.savedButton(0, 'Open'))
     assert.equal(played(), false) // Not after the win, on reload or when viewing
     await page.click('newGame')
+    await page.goTo('linkNew')
     await page.start('half')
     await page.miss(53)
     assert.equal(played(), false)
     await page.miss()
     assert.equal(played(), true)
     await page.click('newGame')
+    await page.goTo('linkNew')
     await page.start('cricket')
     await closeCricket(page)
     assert.equal(played(), false)

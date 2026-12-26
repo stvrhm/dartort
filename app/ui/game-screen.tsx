@@ -10,6 +10,7 @@ import { Board } from './board.tsx'
 import { MarksTable, Tally } from './cricket.tsx'
 import type { ListedPlayer } from './cricket.tsx'
 import { cluster, flow, grid, repel } from './cube/compositions.ts'
+import { goTo } from './header.tsx'
 
 interface GameProps {
   readonly store: Store
@@ -161,6 +162,11 @@ function Side(handle: Handle<GameProps & StateProps>) {
       store.restart()
     }
   }
+  /** The address changes first, so closing the game never shows another page in between. */
+  function showAllGames() {
+    goTo('saved')
+    handle.props.store.close()
+  }
 
   return () => {
     let { game, s, store, share, texts } = handle.props
@@ -203,7 +209,7 @@ function Side(handle: Handle<GameProps & StateProps>) {
           <button type="button" id="rematch" mix={on('click', restart)}>
             {over ? texts.playAgain : texts.restart}
           </button>
-          <button type="button" id="newGame" mix={on('click', () => store.close())}>
+          <button type="button" id="newGame" mix={on('click', showAllGames)}>
             {texts.allGames}
           </button>
           <button type="button" id="sound" mix={on('click', () => store.toggleSound())}>
