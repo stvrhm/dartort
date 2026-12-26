@@ -1,5 +1,5 @@
 import type { Handle } from 'remix/component'
-import { averageFrom, percent } from '../format.ts'
+import { averageFrom, isNotIn, percent } from '../format.ts'
 import type { Game } from '../rules.ts'
 import { x01Stats } from '../stats.ts'
 import type { Language, Texts } from '../texts.ts'
@@ -34,7 +34,11 @@ export function MatchStats(
             return (
               <tr key={i}>
                 <th scope="row">{name}</th>
-                <td>{averageFrom(stats.firstPoints, stats.firstThrown, texts)}</td>
+                <td>
+                  {isNotIn(game, stats.points)
+                    ? '–'
+                    : averageFrom(stats.firstPoints, stats.firstThrown, texts)}
+                </td>
                 <td>{percent(stats.finished, stats.chances, language)}</td>
                 <td>{stats.bestFinish === 0 ? '–' : stats.bestFinish}</td>
                 <td>{stats.full180}</td>

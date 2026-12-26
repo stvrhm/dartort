@@ -162,6 +162,11 @@ thead th {
   color: var(--color-on-solid);
 }
 
+/* What the average counts, below it. */
+.avg .unit {
+  display: block;
+}
+
 .active .avg {
   color: inherit;
 }

@@ -2,15 +2,7 @@ import { on } from 'remix/component'
 import type { Handle } from 'remix/component'
 
 import { bestLeave, finishes } from '../finishes.ts'
-import {
-  averageOf,
-  averageUnit,
-  dartLabel,
-  matchName,
-  ranking,
-  resultText,
-  wonText,
-} from '../format.ts'
+import { averageUnit, dartLabel, matchName, ranking, resultText, wonText } from '../format.ts'
 import {
   BULL,
   DARTS_PER_TURN,
@@ -26,6 +18,7 @@ import {
 import type { CricketState, Dart, Game, GameState } from '../rules.ts'
 import type { Entry, Store } from '../store.ts'
 import type { Texts } from '../texts.ts'
+import { Average } from './average.tsx'
 import { Board } from './board.tsx'
 import { CricketPad } from './cricket-pad.tsx'
 import { MarksTable, Tally, needText } from './cricket.tsx'
@@ -284,7 +277,7 @@ function Side(handle: Handle<GameProps & StateProps>) {
           </button>
         </div>
         {isCricket(s) ? (
-          <MarksTable s={s} players={players} texts={texts} />
+          <MarksTable game={game} s={s} players={players} texts={texts} />
         ) : (
           <ol id="scores" role="list">
             {players.map(({ i, name, won, active }) => (
@@ -294,7 +287,7 @@ function Side(handle: Handle<GameProps & StateProps>) {
                   {won !== '' && <span class="won">{won}</span>}
                 </span>
                 <span class="score">{s.scores[i]}</span>
-                <span class="avg">{texts.average(averageOf(s, i, texts))}</span>
+                <Average game={game} s={s} i={i} texts={texts} />
               </li>
             ))}
           </ol>

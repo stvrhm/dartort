@@ -1,8 +1,8 @@
 import type { Handle } from 'remix/component'
 import { BULL, CRICKET_NUMBERS, HITS_TO_CLOSE, cricketNeeds, cricketStatus } from '../rules.ts'
-import type { CricketState } from '../rules.ts'
-import { averageOf } from '../format.ts'
+import type { CricketState, Game } from '../rules.ts'
 import type { Texts } from '../texts.ts'
+import { Average } from './average.tsx'
 
 /** A player as listed on screen. Active is whoever throws now or, at the end, whoever won. */
 export interface ListedPlayer {
@@ -83,13 +83,14 @@ export function needText(s: CricketState, cutThroat: boolean, texts: Texts) {
 /** Everyone's marks and points. */
 export function MarksTable(
   handle: Handle<{
+    readonly game: Game
     readonly s: CricketState
     readonly players: readonly ListedPlayer[]
     readonly texts: Texts
   }>,
 ) {
   return () => {
-    let { s, players, texts } = handle.props
+    let { game, s, players, texts } = handle.props
     return (
       <table id="marks">
         <thead>
@@ -111,7 +112,7 @@ export function MarksTable(
               <th scope="row">
                 {name}
                 {won !== '' && <span class="won">{won}</span>}
-                <span class="avg">{texts.average(averageOf(s, i, texts))}</span>
+                <Average game={game} s={s} i={i} texts={texts} />
               </th>
               {CRICKET_NUMBERS.map((n) => {
                 let hits = s.marks[i][n]
