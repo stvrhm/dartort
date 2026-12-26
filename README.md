@@ -28,6 +28,8 @@ pnpm format   # Format the code
 
 The page tests run in Chromium. Download it once, and again after a Playwright update: `pnpm exec playwright install chromium`.
 
+Every pull request runs `pnpm check` on GitHub. `pnpm setup:worktree` installs the dependencies and a pre-commit hook that lints and format-checks the staged files.
+
 The app uses the Fadenkreuz logo in `public/logos/`. The other variants are in `logos/` and aren't deployed.
 
 How the code is organized is in [coding standards](CODING_STANDARDS.md).
