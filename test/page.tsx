@@ -95,7 +95,7 @@ export function openPage(options: Partial<Env> = {}) {
     env,
     get,
     /** Follows a link in the header. */
-    async goTo(link: 'linkNew' | 'linkLeaderboard') {
+    async goTo(link: 'linkNew' | 'linkSaved' | 'linkLeaderboard') {
       let changed = new Promise((resolve) => {
         addEventListener('hashchange', resolve, { once: true })
       })
