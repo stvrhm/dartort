@@ -18,14 +18,20 @@
   line-height: var(--leading-fine);
 }
 
-#stats h3 {
+#statsFigures dd .hint {
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+}
+
+#statsCard h3 {
   font-size: var(--text-step-1);
 }
 
-/* Lengths inside it are in the drawing's own units. */
+/* Lengths inside it are in the drawing's own units, so its width decides how big the text is. */
 #trend {
   display: block;
   inline-size: 100%;
+  max-inline-size: 32rem;
   overflow: visible;
 }
 
@@ -46,8 +52,13 @@
 
 #trend text {
   fill: var(--color-muted);
-  font-size: 12px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
+}
+
+/* The names get the most room; the figures are short. */
+#matchStats {
+  table-layout: fixed;
 }
 
 #matchStats :is(th, td) {
@@ -58,7 +69,12 @@
 }
 
 #matchStats th:first-child {
+  inline-size: 28%;
   padding-inline-start: 0;
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+#matchStats th:last-child {
+  inline-size: 11%;
 }

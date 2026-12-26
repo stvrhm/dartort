@@ -12,6 +12,7 @@ import { Trend } from './trend.tsx'
 interface Figure {
   readonly title: string
   readonly value: string
+  readonly detail?: string
 }
 
 function valueTitle(g: Game, texts: Texts) {
@@ -34,8 +35,9 @@ function x01Figures(
     { title: texts.valueAverage, value: averageFrom(stats.points, stats.thrown, texts) },
     { title: texts.firstNine, value: averageFrom(stats.firstPoints, stats.firstThrown, texts) },
     {
+      detail: texts.chances(stats.finished, stats.chances),
       title: texts.checkouts,
-      value: `${percent(stats.finished, stats.chances, language)} (${texts.chances(stats.finished, stats.chances)})`,
+      value: percent(stats.finished, stats.chances, language),
     },
     { title: texts.bestFinish, value: stats.bestFinish === 0 ? '–' : String(stats.bestFinish) },
     {
@@ -104,7 +106,7 @@ export function StatsPage(
     let player = players.find((name) => playerKey(name) === chosenPlayer) ?? players.at(0)
     if (player === undefined) {
       return (
-        <section id="stats" class="card" mix={flow('var(--spacing-s)')}>
+        <section id="statsCard" class="card" mix={flow('var(--spacing-s)')}>
           <h2>{texts.statsPage}</h2>
           <p class="hint">{texts.noStats}</p>
         </section>
@@ -117,7 +119,7 @@ export function StatsPage(
     let sample = played.find((g) => variantOf(g) === chosenVariant) ?? played.at(0)
     let results = sample ? resultsOf(finished, player, variantOf(sample)) : []
     return (
-      <section id="stats" class="card" mix={flow('var(--spacing-m)')}>
+      <section id="statsCard" class="card" mix={flow('var(--spacing-m)')}>
         <h2>{texts.statsPage}</h2>
         <div mix={grid({ gutter: 'var(--spacing-s)', minItemSize: 'min(14rem, 100%)' })}>
           <label class="choice">
@@ -163,10 +165,18 @@ export function StatsPage(
               id="statsFigures"
               mix={grid({ gutter: 'var(--spacing-xs)', minItemSize: 'min(9rem, 100%)' })}
             >
-              {figures(sample, results, language, texts).map(({ title, value }) => (
+              {figures(sample, results, language, texts).map(({ title, value, detail }) => (
                 <div key={title}>
                   <dt>{title}</dt>
-                  <dd>{value}</dd>
+                  <dd>
+                    {value}
+                    {detail !== undefined && (
+                      <>
+                        {' '}
+                        <span class="hint">{detail}</span>
+                      </>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

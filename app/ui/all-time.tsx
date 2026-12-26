@@ -43,7 +43,7 @@ export function AllTime(
     }
     return (
       <section id="allTime" class="card" mix={flow('var(--spacing-xs)')}>
-        <div mix={repel('var(--spacing-s)')}>
+        <div mix={repel('var(--spacing-s)', { wrap: true })}>
           <h2>{texts.allTime}</h2>
           <select
             id="allTimeMode"

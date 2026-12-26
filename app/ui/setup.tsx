@@ -90,7 +90,12 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
           {mode === 'cricket' && (
             <Option store={store} name="cutThroat" label="Cut-throat" hint={texts.cutThroatHint} />
           )}
-          {hasLegs(mode) && <LegsChoice store={store} />}
+          {/* Wrapped, because the choice has its own, smaller space inside. */}
+          {hasLegs(mode) && (
+            <div>
+              <LegsChoice store={store} />
+            </div>
+          )}
           {rules !== '' && (
             <p id="rules" class="hint">
               {rules}

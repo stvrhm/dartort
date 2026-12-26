@@ -57,7 +57,7 @@
   text-align: center;
 }
 
-#marks thead th {
+#marks th {
   font-size: var(--text-step--1);
 }
 

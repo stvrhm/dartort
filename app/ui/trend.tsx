@@ -3,9 +3,9 @@ import type { Texts } from '../texts.ts'
 import { flow } from './cube/compositions.ts'
 
 const MOST_GAMES = 30
-const WIDTH = 600
-const HEIGHT = 160
-const LABEL_WIDTH = 44
+const WIDTH = 400
+const HEIGHT = 130
+const LABEL_WIDTH = 52
 const DOT = 3.5
 const TEXT_GAP = 8
 
