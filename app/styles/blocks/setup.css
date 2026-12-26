@@ -53,6 +53,30 @@
   outline-offset: 2px;
 }
 
+/*
+  Quiet buttons at the card's edges line up with the rest by their text. Their box, which is what can
+  be tapped, reaches into the card's padding; a background there would look off.
+*/
+.quiet:is(.flush-start, .flush-end) {
+  --button-color-hover: transparent;
+  --flush: calc(-1 * (var(--spacing-m) + var(--stroke-width)));
+}
+
+.flush-start {
+  margin-inline-start: var(--flush);
+}
+
+.flush-end {
+  margin-inline-end: var(--flush);
+}
+
+/* Bespoke: the icon sits in the line of text, not above it. */
+#showRules {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2xs);
+}
+
 /* Bespoke: a long label must wrap beside its checkbox, not drop below it. */
 .check {
   display: flex;
@@ -91,10 +115,6 @@
     background: var(--color-on-solid);
     clip-path: polygon(16% 50%, 27% 39%, 42% 54%, 73% 22%, 84% 33%, 42% 76%);
   }
-}
-
-.check .hint {
-  display: block;
 }
 
 /* A label above its select. */
@@ -154,6 +174,59 @@
   flex: none;
   inline-size: var(--control-size);
   padding: 0;
+}
+
+.player select {
+  padding-inline-end: var(--spacing-l);
+}
+
+/* The cross, a quarter in from its icon's edge, ends where the card's content does. */
+.player .remove {
+  margin-inline-end: calc((1.25rem - var(--control-size)) / 2 - 1.25rem / 4);
+}
+
+/* A finger on the handle drags the row instead of scrolling the page. */
+.player .move {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Dots look fainter than lines of the same width. */
+.move .icon {
+  stroke-width: 2.25;
+}
+
+.player .move:disabled {
+  cursor: default;
+}
+
+[data-dragging] {
+  cursor: grabbing;
+}
+
+[data-dragging] .player:not([data-dragged]) {
+  transition: transform 150ms ease-out;
+}
+
+[data-dragged] {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: 0 0 0 var(--spacing-2xs) var(--color-raised);
+}
+
+[data-dragged] .move {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-dragging] .player:not([data-dragged]) {
+    transition: none;
+  }
 }
 
 :is(#add, #addBot) {
