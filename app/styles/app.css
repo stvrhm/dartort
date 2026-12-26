@@ -22,4 +22,3 @@
 @import './compositions/cluster.css' layer(components);
 @import './compositions/grid.css' layer(components);
 @import './compositions/repel.css' layer(components);
-@import './compositions/switcher.css' layer(components);
