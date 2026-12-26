@@ -1,21 +1,27 @@
 import * as assert from 'remix/assert'
 import { describe, test } from 'remix/test'
 import {
-  allTimeStats,
   averageText,
-  DARTS,
-  finishes,
-  replay,
   replayCricket,
   replayHalf,
+  replayX01,
+  botToMove,
   stateOf,
   type Dart,
   type Game,
   type Mode,
-  type StatsFilter,
 } from './rules.ts'
 import { MISS, MISSES, T, T20 } from '../test/darts.ts'
 
+function replay(
+  playerCount: number,
+  doubleOut: boolean,
+  throws: readonly Dart[],
+  doubleIn = false,
+) {
+  let out = doubleOut ? ('double' as const) : ('any' as const)
+  return replayX01(playerCount, throws, { doubleIn, out, start: 301 })
+}
 const to121 = [T20, T20, T20] // 301 - 180
 
 describe('301 and 501', () => {
@@ -235,137 +241,148 @@ describe('Averages', () => {
   })
 })
 
-describe('Finish suggestions', () => {
-  function show(route: readonly Dart[]) {
-    return route.map((d) => ['', '', 'D', 'T'][d.m] + d.n).join(' ')
-  }
-
-  test('exist exactly when a finish exists, and always add up', () => {
-    assert.equal(DARTS.length, 62)
-    let all = DARTS.map((d) => d.n * d.m)
-    let doubles = DARTS.filter((d) => d.m === 2).map((d) => d.n * 2)
-    for (let doubleOut of [false, true]) {
-      let before = new Set([0]) // Totals reachable before the last dart
-      let possible = new Set()
-      for (let darts = 1; darts <= 3; darts++) {
-        for (let total of before) {
-          for (let last of doubleOut ? doubles : all) {
-            possible.add(total + last)
-          }
-        }
-        before = new Set([
-          ...before,
-          ...[...before].flatMap((total) => all.map((value) => total + value)),
-        ])
-        for (let score = 1; score <= 301; score++) {
-          let routes = finishes(score, darts, doubleOut)
-          let context = `score ${score}, ${darts} darts, double out ${doubleOut}`
-          assert.equal(routes.length > 0, possible.has(score), context)
-          assert.equal(
-            new Set(routes.map((r) => show(r).split(' ').sort().join())).size,
-            routes.length,
-            context,
-          )
-          for (let route of routes) {
-            assert.ok(route.length <= darts, context)
-            assert.equal(
-              route.reduce((sum, d) => sum + d.n * d.m, 0),
-              score,
-              context,
-            )
-            if (doubleOut) {
-              assert.equal(route.at(-1)!.m, 2, context)
-            }
-          }
-        }
-      }
-    }
+describe('Longer games and master out', () => {
+  test('701 and 1001 start higher', () => {
+    assert.equal(stateOf({ mode: '701', names: ['Ann'], throws: [] }).scores[0], 701)
+    assert.equal(stateOf({ mode: '1001', names: ['Ann'], throws: [T20] }).scores[0], 941)
   })
-  test('prefer the usual routes', () => {
-    function best(...args: Parameters<typeof finishes>) {
-      return show(finishes(...args)[0])
+  test('master out ends on a double or treble, never on a single', () => {
+    function end(last: Dart, before: readonly Dart[] = []) {
+      let throws = [...to121, ...before, last]
+      return stateOf({ masterOut: true, mode: '301', names: ['Ann'], throws })
     }
-    assert.equal(best(170, 3, true), 'T20 T20 D25')
-    assert.equal(best(100, 3, true), 'T20 D20')
-    assert.equal(best(60, 3, true), '20 D20')
-    assert.equal(best(40, 3, true), 'D20')
-    assert.equal(best(40, 3, false), '20 20')
-    assert.equal(best(40, 1, false), 'D20')
+    assert.deepEqual(end(T(17, 3), [T20, T(10)]).winners, [0])
+    assert.deepEqual(end(T(1, 2), [T20, T(19, 3), T(2)]).winners, [0])
+    let s = end(T(16), [T20, T(15, 3)])
+    assert.equal(s.winners, null)
+    assert.equal(s.scores[0], 121)
   })
 })
 
-describe('All-time leaderboard', () => {
-  function win301(names: readonly string[], extra: Partial<Game> = {}): Game {
-    return {
-      mode: '301',
-      names,
-      throws: [...to121, ...MISSES, T20, T20, T(1)],
-      ...extra,
-    }
+describe('Legs and sets', () => {
+  // A leg of 301 for whoever starts it, in two turns, while the others miss.
+  function leg(others: number) {
+    return [...to121, ...Array(others * 3).fill(MISS), T20, T20, T(1)]
   }
-  function half(names: readonly string[], last: Dart): Game {
-    return {
-      mode: 'half',
-      names,
-      throws: [...Array(names.length * 27 - 1).fill(MISS), last],
-    }
+  function play(throws: readonly Dart[], options: Partial<Game> = {}) {
+    return stateOf({ legs: 2, mode: '301', names: ['Ann', 'Bo'], throws, ...options })
   }
-  let cricket: Game = {
-    mode: 'cricket',
-    names: ['Anna', 'Bo'],
-    throws: [
-      T20,
-      T(19, 3),
-      T(18, 3),
+  test('a won leg starts the next one, thrown first by the next player', () => {
+    let s = play(leg(1))
+    assert.equal(s.winners, null)
+    assert.deepEqual(s.scores, [301, 301])
+    assert.equal(s.player, 1)
+    assert.deepEqual(s.match, { leg: 2, legs: [1, 0], set: 1, sets: [0, 0] })
+    assert.deepEqual(s.last, { player: 0, total: 0, won: 'leg' })
+  })
+  test('the first to enough legs wins, and averages cover every leg', () => {
+    let s = play([...leg(1), ...leg(1), ...leg(1)])
+    assert.deepEqual(s.winners, [0])
+    assert.deepEqual(s.match?.legs, [2, 1])
+    assert.deepEqual(s.thrown, [15, 12])
+    assert.equal(averageText(s, 0), '120.4')
+  })
+  test('sets start with zero legs, and each is started by the next player', () => {
+    let s = play([...leg(1), ...leg(1)], { legs: 1, sets: 2 })
+    assert.equal(s.winners, null)
+    assert.deepEqual(s.match, { leg: 1, legs: [0, 0], set: 3, sets: [1, 1] })
+    assert.equal(s.player, 0)
+    let two = play([...leg(1), ...leg(1), ...leg(1)], { sets: 2 })
+    assert.deepEqual(two.match, { leg: 1, legs: [0, 0], set: 2, sets: [1, 0] })
+    assert.equal(two.player, 1)
+    assert.equal(two.last?.won, 'set')
+  })
+  test('Cricket has legs too', () => {
+    let closing = [T20, T(19, 3), T(18, 3), T(17, 3), T(16, 3), T(15, 3), T(25, 2), T(25)]
+    let throws = [
+      ...closing.slice(0, 3),
       ...MISSES,
-      T(17, 3),
-      T(16, 3),
-      T(15, 3),
+      ...closing.slice(3, 6),
       ...MISSES,
-      T(25, 2),
-      T(25),
-    ],
-  }
-  function rows(games: readonly Game[], mode: StatsFilter = 'all') {
-    return allTimeStats(games, mode).map((p) => [p.rank, p.name, p.wins, p.played].join())
-  }
-
-  test('counts wins and games', () => {
-    assert.deepEqual(rows([win301(['Anna', 'Bo'])]), ['1,Anna,1,1', '2,Bo,0,1'])
-  })
-  test('ignores case in names, and equal records share a rank', () => {
-    let games = [win301(['Anna', 'Bo']), win301(['Bo', 'ANNA'])]
-    assert.deepEqual(rows(games), ['1,ANNA,1,2', '1,Bo,1,2'])
-    assert.deepEqual(
-      allTimeStats(games, 'x01').map((p) => p.average),
-      ['100.3', '100.3'],
-    )
-  })
-  test('ignores solo and unfinished games', () => {
-    assert.deepEqual(
-      rows([win301(['Anna']), { mode: '301', names: ['Anna', 'Bo'], throws: [T20] }]),
-      [],
-    )
-  })
-  test('a tie is a win for everyone tied', () => {
-    assert.deepEqual(rows([half(['Anna', 'Bo'], MISS)]), ['1,Anna,1,1', '1,Bo,1,1'])
-  })
-  test('a name used twice in one game counts once', () => {
-    assert.deepEqual(rows([win301(['Anna', 'Anna'])]), ['1,Anna,1,1'])
-  })
-  test('filters by game; the oldest saves have no mode and are 301', () => {
-    let games = [
-      win301(['Anna', 'Bo']),
-      half(['Anna', 'Bo'], T(25)),
-      cricket,
-      win301(['Cy', 'Bo'], { mode: undefined }),
+      ...closing.slice(6),
     ]
-    assert.deepEqual(rows(games), ['1,Anna,2,3', '2,Cy,1,1', '3,Bo,1,4'])
-    assert.equal(rows(games, 'x01').length, 3)
-    assert.deepEqual(rows(games, 'half'), ['1,Bo,1,1', '2,Anna,0,1'])
-    assert.deepEqual(
-      allTimeStats(games, 'cricket').map((p) => p.average),
-      ['7.9', '0.0'],
+    let s = play(throws, { mode: 'cricket' })
+    assert.deepEqual(s.match?.legs, [1, 0])
+    assert.equal(s.marks?.[0][20], 0)
+    assert.equal(s.player, 1)
+  })
+  test('games saved before legs existed end after one', () => {
+    let s = stateOf({ names: ['Ann', 'Bo'], throws: leg(1) })
+    assert.deepEqual(s.winners, [0])
+    assert.equal(s.match, undefined)
+  })
+})
+
+describe('Practice', () => {
+  function play(mode: Mode, throws: readonly Dart[], names: readonly string[] = ['Ann']) {
+    return stateOf({ mode, names, throws })
+  }
+  test("Bob's 27: hits add the double, three misses take it away", () => {
+    let s = play('bobs', [T(1, 2), T(1, 2), T(1)])
+    assert.equal(s.scores[0], 31)
+    assert.equal(s.target?.aim, 2)
+    s = play('bobs', [T(1, 2), T(1, 2), T(1), ...MISSES])
+    assert.equal(s.scores[0], 27)
+    assert.deepEqual(s.last, { lost: true, player: 0, total: 4 })
+  })
+  test("Bob's 27: at zero or less a player is out, and the others go on", () => {
+    // Misses cost 2, 4, 6, 8 and 10: more than 27 after five rounds.
+    assert.equal(play('bobs', Array(12).fill(MISS)).winners, null)
+    assert.deepEqual(play('bobs', Array(15).fill(MISS)).winners, [0])
+    let rounds = [1, 2, 3, 4, 5].flatMap((n) => MISSES.concat(T(n, 2), MISS, MISS))
+    let s = play('bobs', rounds, ['Ann', 'Bo'])
+    assert.equal(s.winners, null)
+    assert.equal(s.player, 1)
+    assert.equal(s.round, 5)
+  })
+  test("Bob's 27 ends after the bullseye with at most 1437", () => {
+    let numbers = [...Array.from({ length: 20 }, (_, i) => i + 1), 25]
+    let s = play(
+      'bobs',
+      numbers.flatMap((n) => [T(n, 2), T(n, 2), T(n, 2)]),
     )
+    assert.deepEqual(s.winners, [0])
+    assert.equal(s.scores[0], 1437)
+  })
+  test('doubles in order: a hit moves on at once, and the bullseye ends it', () => {
+    let s = play('clock', [T(1, 2), T(2, 2), T(2, 2)])
+    assert.equal(s.scores[0], 2)
+    assert.equal(s.target?.aim, 3)
+    let all = [...Array.from({ length: 20 }, (_, i) => T(i + 1, 2)), T(25), T(25, 2)]
+    s = play('clock', all)
+    assert.deepEqual(s.winners, [0])
+    assert.equal(s.thrown[0], 22)
+  })
+  test('checkout ladder: a finish goes up, nine darts without one go down', () => {
+    let finish121 = [T20, T(15, 3), T(8, 2)]
+    let s = play('ladder', finish121)
+    assert.equal(s.left, 122)
+    assert.equal(s.last?.attempt, 'finished')
+    s = play('ladder', [...finish121, ...Array(9).fill(MISS)])
+    assert.equal(s.left, 121)
+    assert.equal(s.round, 2)
+    assert.equal(play('ladder', Array(9).fill(MISS)).left, 121) // Never below the start
+  })
+  test('checkout ladder: a bust uses up the turn and restores the score', () => {
+    let s = play('ladder', [T20, T20])
+    assert.equal(s.left, 121)
+    assert.equal(s.attemptLeft, 6)
+    assert.equal(s.earned[0], 0)
+  })
+  test('checkout ladder: ten attempts each, highest wins', () => {
+    let turns = [T20, T(15, 3), T(8, 2), ...Array(9 * 19).fill(MISS)]
+    let s = play('ladder', turns, ['Ann', 'Bo'])
+    assert.deepEqual(s.winners, [0, 1]) // Ann's one finish was lost again
+    assert.equal(s.left, undefined)
+  })
+})
+
+describe('Computer players', () => {
+  test('move when it is their turn, until the game is over', () => {
+    let game: Game = { bots: [null, 60], names: ['Ann', 'Computer 60'], throws: [] }
+    assert.equal(botToMove(game), null)
+    assert.equal(botToMove({ ...game, throws: MISSES }), 60)
+    let won = [...to121, ...MISSES, T20, T20, T(1)]
+    assert.equal(botToMove({ ...game, throws: won }), null)
   })
 })

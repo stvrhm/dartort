@@ -1,0 +1,80 @@
+/* The statistics page, and the figures of a finished game. */
+#statsFigures > div {
+  padding: var(--spacing-s);
+  border-radius: var(--radius);
+  background: var(--color-ground);
+}
+
+#statsFigures dt {
+  color: var(--color-muted);
+  font-size: var(--text-step-0);
+}
+
+#statsFigures dd {
+  margin: 0;
+  font-size: var(--text-step-2);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-fine);
+}
+
+#statsFigures dd .hint {
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+}
+
+#statsCard h3 {
+  font-size: var(--text-step-1);
+}
+
+/* Lengths inside it are in the drawing's own units, so its width decides how big the text is. */
+#trend {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 32rem;
+  overflow: visible;
+}
+
+#trend polyline {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+#trend circle {
+  fill: var(--color-accent);
+}
+
+#trend line {
+  stroke: var(--color-line);
+}
+
+#trend text {
+  fill: var(--color-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The names get the most room; the figures are short. */
+#matchStats {
+  table-layout: fixed;
+}
+
+#matchStats :is(th, td) {
+  padding-block: var(--spacing-xs);
+  padding-inline: var(--spacing-2xs) 0;
+  font-size: var(--text-step--1);
+  text-align: end;
+}
+
+#matchStats th:first-child {
+  inline-size: 28%;
+  padding-inline-start: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+#matchStats th:last-child {
+  inline-size: 11%;
+}

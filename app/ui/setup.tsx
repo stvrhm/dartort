@@ -1,23 +1,60 @@
 import { on, ref } from 'remix/component'
 import type { Handle } from 'remix/component'
+import { BOT_AVERAGES } from '../bot.ts'
+import { modeLabel } from '../format.ts'
+import { hasLegs, outOf, startScoreOf } from '../rules.ts'
 import type { Mode } from '../rules.ts'
 import { MAX_PLAYERS } from '../store.ts'
-import type { Settings, Store } from '../store.ts'
-import { flow, repel } from './cube/compositions.ts'
+import type { Player, Settings, Store } from '../store.ts'
+import type { Texts } from '../texts.ts'
+import { flow, grid, repel } from './cube/compositions.ts'
 import { Icon } from './icon.tsx'
 
-const MODES: readonly { readonly value: Mode; readonly label: string }[] = [
-  { label: '301', value: '301' },
-  { label: '501', value: '501' },
-  { label: 'Half-it', value: 'half' },
-  { label: 'Cricket', value: 'cricket' },
+/** Three to a row; the last row is practice. */
+const MODES: readonly Mode[] = [
+  '301',
+  '501',
+  '701',
+  '1001',
+  'cricket',
+  'half',
+  'ladder',
+  'bobs',
+  'clock',
 ]
+const MOST_LEGS = 11
+const MOST_SETS = 7
+
+function rulesText({ mode, cutThroat }: Settings, texts: Texts) {
+  switch (mode) {
+    case 'half': {
+      return texts.rulesHalf
+    }
+    case 'cricket': {
+      return cutThroat ? texts.rulesCutThroat : texts.rulesCricket
+    }
+    case 'ladder': {
+      return texts.rulesLadder
+    }
+    case 'bobs': {
+      return texts.rulesBobs
+    }
+    case 'clock': {
+      return texts.rulesClock
+    }
+    default: {
+      return ''
+    }
+  }
+}
 
 export function Setup(handle: Handle<{ readonly store: Store }>) {
   let { store } = handle.props
   return () => {
     let { settings, texts } = store
-    let { mode, cutThroat } = settings
+    let { mode } = settings
+    let countsDown = startScoreOf({ mode, names: [], throws: [] }) !== undefined
+    let rules = rulesText(settings, texts)
     return (
       <form
         id="setup"
@@ -31,7 +68,7 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
       >
         <fieldset class="card" aria-label={texts.game} mix={flow('var(--spacing-s)')}>
           <div id="mode">
-            {MODES.map(({ value, label }) => (
+            {MODES.map((value) => (
               <label key={value}>
                 <input
                   type="radio"
@@ -40,32 +77,28 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
                   checked={mode === value}
                   mix={on('change', () => store.set({ mode: value }))}
                 />
-                {label}
+                {modeLabel(value, texts)}
               </label>
             ))}
           </div>
-          {(mode === '301' || mode === '501') && (
+          {countsDown && (
             <>
               <Option store={store} name="doubleIn" label="Double in" hint={texts.doubleInHint} />
-              <Option
-                store={store}
-                name="doubleOut"
-                label="Double out"
-                hint={texts.doubleOutHint}
-              />
+              <OutChoice store={store} />
             </>
           )}
           {mode === 'cricket' && (
             <Option store={store} name="cutThroat" label="Cut-throat" hint={texts.cutThroatHint} />
           )}
-          {mode === 'half' && (
-            <p id="rules" class="hint">
-              {texts.rulesHalf}
-            </p>
+          {/* Wrapped, because the choice has its own, smaller space inside. */}
+          {hasLegs(mode) && (
+            <div>
+              <LegsChoice store={store} />
+            </div>
           )}
-          {mode === 'cricket' && (
+          {rules !== '' && (
             <p id="rules" class="hint">
-              {cutThroat ? texts.rulesCutThroat : texts.rulesCricket}
+              {rules}
             </p>
           )}
         </fieldset>
@@ -81,10 +114,69 @@ export function Setup(handle: Handle<{ readonly store: Store }>) {
   }
 }
 
+function OutChoice(handle: Handle<{ readonly store: Store }>) {
+  let { store } = handle.props
+  return () => {
+    let { settings, texts } = store
+    let out = outOf({ ...settings, names: [], throws: [] })
+    return (
+      <label class="choice">
+        {texts.finishWith}
+        <select
+          id="out"
+          value={out}
+          mix={on('change', (e) => {
+            let { value } = e.currentTarget
+            store.set({ doubleOut: value === 'double', masterOut: value === 'master' })
+          })}
+        >
+          <option value="any">{texts.finishAny}</option>
+          <option value="double">{texts.finishDouble}</option>
+          <option value="master">{texts.finishMaster}</option>
+        </select>
+      </label>
+    )
+  }
+}
+
+function LegsChoice(handle: Handle<{ readonly store: Store }>) {
+  let { store } = handle.props
+  function choice(name: 'legs' | 'sets', label: string, most: number) {
+    return (
+      <label class="choice">
+        {label}
+        <select
+          id={name}
+          value={String(store.settings[name])}
+          mix={on('change', (e) => store.set({ [name]: Number(e.currentTarget.value) }))}
+        >
+          {Array.from({ length: most }, (_, i) => String(i + 1)).map((count) => (
+            <option key={count} value={count}>
+              {count}
+            </option>
+          ))}
+        </select>
+      </label>
+    )
+  }
+  return () => {
+    let { settings, texts } = store
+    return (
+      <div mix={flow('var(--spacing-3xs)')}>
+        <div mix={grid({ gutter: 'var(--spacing-s)', minItemSize: '8rem' })}>
+          {choice('legs', texts.legsToWin, MOST_LEGS)}
+          {choice('sets', texts.setsToWin, MOST_SETS)}
+        </div>
+        {settings.legs * settings.sets > 1 && <p class="hint">{texts.legsHint}</p>}
+      </div>
+    )
+  }
+}
+
 function Option(
   handle: Handle<{
     readonly store: Store
-    readonly name: Exclude<keyof Settings, 'mode'>
+    readonly name: 'doubleIn' | 'cutThroat'
     readonly label: string
     readonly hint: string
   }>,
@@ -103,6 +195,41 @@ function Option(
           {label} <span class="hint">{hint}</span>
         </span>
       </label>
+    )
+  }
+}
+
+/** A person's name, or how well the computer plays. */
+function PlayerField(
+  handle: Handle<{ readonly store: Store; readonly player: Player; readonly number: number }>,
+) {
+  return () => {
+    let { store, player, number } = handle.props
+    let { texts } = store
+    if (player.bot !== null) {
+      return (
+        <select
+          aria-label={texts.botLevel(texts.player(number))}
+          value={String(player.bot)}
+          mix={on('change', (e) => store.setBot(player, Number(e.currentTarget.value)))}
+        >
+          {BOT_AVERAGES.map((average) => (
+            <option key={average} value={String(average)}>
+              {texts.botOption(average)}
+            </option>
+          ))}
+        </select>
+      )
+    }
+    return (
+      <input
+        defaultValue={player.name}
+        maxLength={20}
+        placeholder={texts.player(number)}
+        autoComplete="off"
+        aria-label={texts.playerField(number)}
+        mix={on('input', (e) => store.rename(player, e.currentTarget.value))}
+      />
     )
   }
 }
@@ -152,21 +279,14 @@ function Players(handle: Handle<{ readonly store: Store }>) {
           })}
         >
           {players.map((player, i) => {
-            let name = player.name.trim()
+            let name = player.bot === null ? player.name.trim() : texts.botName(player.bot)
             let who = name === '' ? texts.playerWithoutName(i + 1) : name
             return (
               <div key={player.id} class="player">
                 <span class="number" aria-hidden="true">
                   {i + 1}
                 </span>
-                <input
-                  defaultValue={player.name}
-                  maxLength={20}
-                  placeholder={texts.player(i + 1)}
-                  autoComplete="off"
-                  aria-label={texts.playerField(i + 1)}
-                  mix={on('input', (e) => store.rename(player, e.currentTarget.value))}
-                />
+                <PlayerField store={store} player={player} number={i + 1} />
                 <button
                   type="button"
                   class="quiet move"
@@ -189,7 +309,7 @@ function Players(handle: Handle<{ readonly store: Store }>) {
                   type="button"
                   class="quiet remove"
                   aria-label={texts.removePlayer(i + 1)}
-                  disabled={players.length === 1}
+                  disabled={!store.canRemove(player)}
                   mix={on('click', () => store.removePlayer(player))}
                 >
                   <Icon name="remove" />
@@ -200,6 +320,15 @@ function Players(handle: Handle<{ readonly store: Store }>) {
         </div>
         <button type="button" id="add" disabled={full} mix={on('click', add)}>
           {full ? texts.playersFull(MAX_PLAYERS) : texts.add}
+        </button>
+        <button
+          type="button"
+          id="addBot"
+          class="quiet"
+          disabled={full}
+          mix={on('click', () => store.addBot())}
+        >
+          {texts.addBot}
         </button>
       </section>
     )

@@ -5,10 +5,10 @@
   margin-inline: auto;
 }
 
-/* Bespoke: always the four games in one row, however narrow. */
+/* Bespoke: always three games to a row, however narrow. */
 #mode {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--spacing-3xs);
   padding: var(--spacing-3xs);
   border-radius: var(--radius);
@@ -24,6 +24,8 @@
   border-radius: var(--spacing-3xs);
   color: var(--color-muted);
   font-weight: var(--font-weight-medium);
+  line-height: var(--leading-fine);
+  text-align: center;
 }
 
 #mode input {
@@ -95,6 +97,20 @@
   display: block;
 }
 
+/* A label above its select. */
+.choice {
+  display: grid;
+  gap: var(--spacing-3xs);
+  color: var(--color-muted);
+  font-size: var(--text-step-0);
+}
+
+.choice select {
+  inline-size: 100%;
+  color: var(--color-text);
+  font-size: var(--text-step-1);
+}
+
 /* Bespoke: the name takes whatever the buttons leave, and the row never wraps. */
 .player {
   display: flex;
@@ -115,7 +131,7 @@
 }
 
 /* Reads as a list until a name is pointed at or edited. */
-.player input {
+.player :is(input, select) {
   flex: 1;
   min-inline-size: 0;
   padding-inline: var(--spacing-xs);
@@ -129,7 +145,7 @@
   opacity: 0.8;
 }
 
-.player input:is(:hover, :focus) {
+.player :is(input, select):is(:hover, :focus) {
   border-color: var(--color-control-line);
   background-color: var(--color-ground);
 }
@@ -140,7 +156,7 @@
   padding: 0;
 }
 
-#add {
+:is(#add, #addBot) {
   inline-size: 100%;
 }
 

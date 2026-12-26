@@ -29,3 +29,8 @@
 #savedList li:last-child {
   padding-block-end: 0;
 }
+
+/* Keeps a game's three buttons in one row on a phone. */
+#savedList button {
+  padding-inline: var(--spacing-xs);
+}
