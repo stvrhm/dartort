@@ -2,7 +2,7 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AssetServer } from 'remix/assets'
-import { ROOT, SCRIPT_ENTRY, STYLE_ENTRY, createAssets, renderPage } from './assets.ts'
+import { PAGES, ROOT, SCRIPT_ENTRY, STYLE_ENTRY, createAssets, renderPage } from './assets.ts'
 
 /**
  * Where a compiled file goes. Static hosts pick the file type by extension and may skip dot folders
@@ -23,7 +23,8 @@ async function compile(assets: AssetServer, url: string) {
   return response.text()
 }
 
-export async function build(outDir: string) {
+/** `site` is the address the build will be served from, such as `https://example.com`. */
+export async function build(outDir: string, site: string) {
   let assets = createAssets({ hot: false })
   try {
     let script = await assets.getScriptEntry(SCRIPT_ENTRY)
@@ -55,18 +56,26 @@ export async function build(outDir: string) {
       }
       renamed.set(name, publicUrl(url))
     }
-    let page = await renderPage({
+    let pageAssets = {
       importMap: { imports: Object.fromEntries(renamed) },
       preloads: scripts.map(publicUrl),
       script: publicUrl(script.href),
+      site,
       style: await assets.getHref(STYLE_ENTRY),
-    })
-    await writeFile(join(outDir, 'index.html'), page)
+    }
+    await Promise.all(
+      PAGES.map(async (page) => {
+        let dir = join(outDir, page.path)
+        await mkdir(dir, { recursive: true })
+        await writeFile(join(dir, 'index.html'), await renderPage(page, pageAssets))
+      }),
+    )
   } finally {
     await assets.close()
   }
 }
 
 if (import.meta.main) {
-  await build(join(ROOT, 'dist'))
+  // Netlify sets URL to the site's main address.
+  await build(join(ROOT, 'dist'), process.env.URL ?? '')
 }

@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="%LANGUAGE%">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dartort – darts scorer for 501, Cricket and practice</title>
-    <meta
-      name="description"
-      content="Free darts scorer for up to 10 players. Click the board to score 301 to 1001, Cricket or Half-it in legs and sets, practice alone or play the computer."
-    />
-    <!-- Meant for friends, so it stays out of search results. -->
-    <meta name="robots" content="noindex" />
+    <!-- scripts/assets.ts fills in the names between percent signs, once for / and for each language's own page. -->
+    <title>%TITLE%</title>
+    <meta name="description" content="%DESCRIPTION%" />
+    <link rel="canonical" href="%SITE%%PATH%" />
+    <link rel="alternate" hreflang="de" href="%SITE%/de/" />
+    <link rel="alternate" hreflang="en" href="%SITE%/en/" />
+    <link rel="alternate" hreflang="x-default" href="%SITE%/" />
     <meta name="theme-color" content="#14181c" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dartort" />
-    <meta property="og:title" content="Dartort – darts scorer" />
-    <meta
-      property="og:description"
-      content="Click the board to score 501, Cricket and more for up to 10 players, or practice alone."
-    />
+    <meta property="og:url" content="%SITE%%PATH%" />
+    <meta property="og:locale" content="%LOCALE%" />
+    <meta property="og:title" content="%PREVIEW_TITLE%" />
+    <meta property="og:description" content="%PREVIEW_DESCRIPTION%" />
+    <meta property="og:image" content="%SITE%/og-image-%LANGUAGE%.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="%PREVIEW_IMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/logos/fadenkreuz/favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/logos/fadenkreuz/icon.png" />

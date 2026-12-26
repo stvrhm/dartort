@@ -22,9 +22,9 @@ const en = {
   bestFinish: 'Best finish',
   bestLeg: 'Best leg',
   board: 'Dartboard',
+  botAverages: 'Average per three darts',
   botLevel: (name: string) => `Average of ${name}`,
   botName: (level: number) => `Computer ${level}`,
-  botOption: (level: number) => `Computer, average ${level}`,
   botThrows: 'The computer is throwing …',
   bull: 'Bull',
   bullseye: 'Bullseye, 50',
@@ -42,12 +42,16 @@ const en = {
   decimal: '.',
   delete: 'Delete',
   deleteConfirm: 'Delete this saved game? It will no longer count in the all-time leaderboard.',
+  /** For search engines; the title is `title`. */
+  description:
+    'Free darts scorer for up to 10 players. Click the board to score 301 to 1001, Cricket or Half-it in legs and sets, practice alone or play the computer.',
   doubleIn: 'double in',
   doubleInHint: 'Scoring starts with a double or bullseye',
   doubleOut: 'double out',
   doublesDone: (done: number, all: number, darts: number) =>
     `${done} of ${all} doubles, ${darts} darts`,
   doublesHit: (hits: number) => `${hits} ${hits === 1 ? 'double' : 'doubles'} hit`,
+  fewerGames: 'Fewer games',
   finishAny: 'Any dart',
   finishDouble: 'Double out',
   finishMaster: 'Master out (or a treble)',
@@ -93,14 +97,17 @@ const en = {
   modeBobs: "Bob's 27",
   modeClock: 'Doubles',
   modeLadder: '121 checkout',
-  moveEarlier: (who: string) => `Move ${who} earlier`,
-  moveLater: (who: string) => `Move ${who} later`,
+  moreGames: 'More games',
+  movePlayer: (who: string, place: number, count: number) =>
+    `Move ${who}, now ${place} of ${count}`,
   /** How each multiplier is called; the index is the multiplier. */
   multipliers: ['', 'Single', 'Double', 'Treble'] as readonly string[],
   newGame: 'New game',
   noGamesYet: 'No finished games with two or more people yet.',
   noSavedGames: 'No saved games yet. A game is saved from its first dart.',
   noStats: 'No finished games yet. Games you play alone count here too.',
+  outHint:
+    'With double out, the last dart must be a double or bullseye. Master out also allows a treble.',
   outerBull: 'Outer bull, 25',
   playAgain: 'Play again',
   player: (number: number) => `Player ${number}`,
@@ -111,6 +118,11 @@ const en = {
   playersFull: (count: number) => `Maximum ${count} players`,
   playersHint: 'In throwing order',
   pointsColumn: 'Pts',
+  /** What a chat shows for a link to the site, beside its picture. */
+  previewDescription:
+    'Click the board to score 301, Cricket and more for up to 10 players, or practice alone.',
+  previewImage: 'The Dartort logo beside a dartboard',
+  previewTitle: 'Dartort – darts scorer',
   removePlayer: (number: number) => `Remove player ${number}`,
   restart: 'Restart',
   restartConfirm: 'Restart this game? Its scores will be cleared.',
@@ -118,10 +130,13 @@ const en = {
   resume: 'Resume',
   round: (round: number, rounds: number, target: string) =>
     `Round ${round} of ${rounds}: ${target}`,
+  rules: 'Rules',
   rulesBobs:
     "Practice doubles, from D1 to D20 and then bullseye. You start with 27. Each hit adds the double's value; miss with all three darts and it is taken away. At zero or less you are out.",
   rulesClock:
     'Practice doubles: hit D1 to D20 and then bullseye, in order. A hit moves you on at once. The fewer darts, the better.',
+  rulesCountdown: (score: number) =>
+    `Everyone starts with ${score} and counts down to exactly 0. Score more than you have left and the whole turn doesn't count.`,
   rulesCricket:
     'Only 15 to 20 and bull count. Hit a number three times to close it; doubles count as two hits, trebles as three. Extra hits score points until every other player has closed that number too. Close everything with at least as many points as everyone else to win.',
   rulesCutThroat:
@@ -208,9 +223,9 @@ const de: Texts = {
   bestFinish: 'Höchstes Finish',
   bestLeg: 'Bestes Leg',
   board: 'Dartscheibe',
+  botAverages: 'Durchschnitt pro drei Darts',
   botLevel: (name) => `Durchschnitt von ${name}`,
   botName: (level) => `Computer ${level}`,
-  botOption: (level) => `Computer, Durchschnitt ${level}`,
   botThrows: 'Der Computer wirft …',
   bull: 'Bull',
   bullseye: 'Bullseye, 50',
@@ -229,11 +244,14 @@ const de: Texts = {
   delete: 'Löschen',
   deleteConfirm:
     'Dieses gespeicherte Spiel löschen? Es zählt dann nicht mehr für die ewige Rangliste.',
+  description:
+    'Kostenloser Darts-Zähler für bis zu 10 Spieler. Klicke auf die Scheibe und zähle 301 bis 1001, Cricket oder Half-it in Legs und Sätzen, allein oder gegen den Computer.',
   doubleIn: 'Double in',
   doubleInHint: 'Punkte zählen erst ab einem Double oder Bullseye',
   doubleOut: 'Double out',
   doublesDone: (done, all, darts) => `${done} von ${all} Doubles, ${darts} Darts`,
   doublesHit: (hits) => `${hits} ${hits === 1 ? 'Double' : 'Doubles'} getroffen`,
+  fewerGames: 'Weniger Spiele',
   finishAny: 'Beliebiger Dart',
   finishDouble: 'Double out',
   finishMaster: 'Master out (auch Triple)',
@@ -275,13 +293,15 @@ const de: Texts = {
   modeBobs: 'Bob’s 27',
   modeClock: 'Doubles',
   modeLadder: '121 Checkout',
-  moveEarlier: (who) => `${who} nach vorne`,
-  moveLater: (who) => `${who} nach hinten`,
+  moreGames: 'Weitere Spiele',
+  movePlayer: (who, place, count) => `${who} verschieben, jetzt ${place} von ${count}`,
   multipliers: ['', 'Single', 'Double', 'Triple'],
   newGame: 'Neues Spiel',
   noGamesYet: 'Noch keine beendeten Spiele mit mindestens zwei Personen.',
   noSavedGames: 'Noch keine gespeicherten Spiele. Ein Spiel wird ab dem ersten Dart gespeichert.',
   noStats: 'Noch keine beendeten Spiele. Auch Spiele allein zählen hier.',
+  outHint:
+    'Bei Double out muss der letzte Dart ein Double oder Bullseye sein. Master out erlaubt auch ein Triple.',
   outerBull: 'Single Bull, 25',
   playAgain: 'Nochmal spielen',
   player: (number) => `Spieler ${number}`,
@@ -292,16 +312,23 @@ const de: Texts = {
   playersFull: (count) => `Maximal ${count} Spieler`,
   playersHint: 'In Wurfreihenfolge',
   pointsColumn: 'Pkt.',
+  previewDescription:
+    'Klicke auf die Scheibe und zähle 301, Cricket und mehr für bis zu 10 Spieler, oder übe allein.',
+  previewImage: 'Das Dartort-Logo neben einer Dartscheibe',
+  previewTitle: 'Dartort – Darts-Zähler',
   removePlayer: (number) => `Spieler ${number} entfernen`,
   restart: 'Neu starten',
   restartConfirm: 'Dieses Spiel neu starten? Alle Punkte werden gelöscht.',
   resultField: 'Ergebnis zum Kopieren',
   resume: 'Fortsetzen',
   round: (round, rounds, target) => `Runde ${round} von ${rounds}: ${target}`,
+  rules: 'Regeln',
   rulesBobs:
     'Übe Doubles, von D1 bis D20 und dann Bullseye. Du startest mit 27 Punkten. Jeder Treffer bringt den Wert des Doubles; triffst du mit keinem der drei Darts, wird er abgezogen. Bei null oder weniger bist du raus.',
   rulesClock:
     'Übe Doubles: Triff D1 bis D20 und dann Bullseye, der Reihe nach. Nach einem Treffer geht es sofort weiter. Je weniger Darts, desto besser.',
+  rulesCountdown: (score) =>
+    `Alle starten mit ${score} Punkten und spielen auf genau 0 herunter. Wirfst du mehr, als du übrig hast, zählt die ganze Aufnahme nicht.`,
   rulesCricket:
     'Nur 15 bis 20 und Bull zählen. Triff eine Zahl dreimal, um sie zu schließen; Doubles zählen als zwei Treffer, Triples als drei. Weitere Treffer bringen Punkte, bis alle anderen die Zahl auch geschlossen haben. Wer alles geschlossen und mindestens so viele Punkte wie alle anderen hat, gewinnt.',
   rulesCutThroat:
