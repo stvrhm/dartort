@@ -158,6 +158,16 @@
   font-size: var(--text-step-2);
 }
 
+/*
+  With an on-screen keyboard there is little room left, and the button would cover the name being
+  typed. It takes the same space either way, so nothing moves when it lets go.
+*/
+@media (pointer: coarse) {
+  #setup:has(.player input:focus) .start {
+    position: static;
+  }
+}
+
 /* Keeps a focused field from ending up behind the start button. */
 :root:has(.start) {
   scroll-padding-block-end: calc(var(--control-size-large) + var(--spacing-xl));
